@@ -10,7 +10,7 @@ import { activateTab } from "./panel-utils.js";
 import { readFormValues } from "./form-reader.js";
 import { refreshPreview } from "./live-preview.js";
 import { onSave } from "./actions/index.js";
-import { cycleSettingLock, canManageLocks } from "./settings-locks.js";
+import { cycleSettingLock, canManageLocks, getLockState, onLocksChanged } from "./settings-locks.js";
 
 const STOP = Symbol("stop");
 
@@ -81,42 +81,77 @@ const categoryDrag = {
 
 // ── Settings locks ──────────────────────────────────────
 
-const LOCK_VISUALS = {
-	unlocked: { icon: "fa-solid fa-lock-open", key: "NSL.Tooltip.Unlocked", fallback: "Unlocked — Click to soft-lock, right-click to hard-lock." },
-	soft: { icon: "fa-solid fa-lock", key: "NSL.Tooltip.Soft", fallback: "Soft Locked — Applied once, players can override. Click for hard lock." },
-	hard: { icon: "fa-solid fa-lock", key: "NSL.Tooltip.Hard", fallback: "Hard Locked — Enforced for all players. Click to unlock." },
-};
-
-function showLockState(icon, lock) {
-	const state = lock ? lock.type : "unlocked";
-	const visual = LOCK_VISUALS[state];
-	icon.classList.remove("none", "unlocked", "soft", "hard");
-	icon.classList.add(state);
+/** Update a lock icon (and its row) after its lock changed, without a re-render. */
+function showLockState(icon, lock = undefined) {
+	const state = getLockState(icon.dataset.settingKey, lock);
+	icon.classList.remove("none", "unlocked", "soft", "player", "hard");
+	icon.classList.add(state.type);
 	const glyph = icon.querySelector("i");
-	if (glyph) glyph.className = visual.icon;
-	icon.title = game.i18n.localize(visual.key) || visual.fallback;
+	if (glyph) glyph.className = state.icon;
+	icon.title = state.tooltip;
 
-	// Mirror the blocked state the template gives hard-locked rows (see setting-row.hbs).
+	// Mirror the blocked state the template gives hard-locked rows (see setting-row.hbs, panel-rows.js).
 	const row = icon.closest(".hud-cfg-row");
 	if (!row) return;
-	const hard = state === "hard";
-	row.classList.toggle("is-blocked", hard);
-	if (hard) {
-		row.title = icon.title;
-		row.dataset.blockedReason = icon.title;
+	row.classList.toggle("is-blocked", state.blocked);
+	if (state.blocked) {
+		row.title = state.tooltip;
+		row.dataset.blockedReason = state.tooltip;
 	} else {
 		row.removeAttribute("title");
 		delete row.dataset.blockedReason;
 	}
 }
 
+/** Show a value a lock put on this client in the setting's control, and pass it on to the draft. */
+function showLockedValue(root, settingKey, value) {
+	const input = root?.querySelector(`.hud-cfg-row [name="${settingKey}"]`);
+	if (!input) return;
+	if (input.type === "checkbox") input.checked = Boolean(value);
+	else input.value = String(value);
+	input.dispatchEvent(new Event("input", { bubbles: true }));
+	input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 const cycleLock = (direction) => (app, event, icon) => {
 	if (!canManageLocks()) return undefined;
 	event.preventDefault();
 	event.stopPropagation();
-	cycleSettingLock(icon.dataset.settingKey, direction).then((lock) => showLockState(icon, lock));
+	cycleSettingLock(icon.dataset.settingKey, direction).then((result) => {
+		if (!result) return; // The change failed (logged); the icon keeps showing the stored lock.
+		showLockState(icon, result.lock);
+		if (result.localValueChanged) showLockedValue(app.element, icon.dataset.settingKey, result.lock?.value);
+	});
 	return STOP;
 };
+
+/**
+ * Keep an open panel in step with lock changes (from this client or another one).
+ * Lock managers see the icons update in place. Other users get a re-render, since a lock can add,
+ * remove or disable a row's control; the form is read into the draft first, so unsaved edits stay.
+ * @returns {() => void} Stops listening (call when the panel closes)
+ */
+export function bindLockUpdates(app) {
+	return onLocksChanged((changedKeys, lockKeys) => {
+		const root = app.element;
+		if (!root || !app.rendered) return;
+		const values = Object.fromEntries(changedKeys.map((key) => [key, game.settings.get("niks-action-hud", key)]));
+
+		if (canManageLocks()) {
+			for (const key of lockKeys) {
+				const icon = root.querySelector(`.hud-lock-icon[data-setting-key="${key}"]`);
+				if (icon) showLockState(icon);
+			}
+			for (const [key, value] of Object.entries(values)) showLockedValue(root, key, value);
+			return;
+		}
+
+		readFormValues(app, root);
+		Object.assign(app.draft.data, values);
+		app.draft.notify();
+		app.render();
+	});
+}
 
 // ── The table ───────────────────────────────────────────
 

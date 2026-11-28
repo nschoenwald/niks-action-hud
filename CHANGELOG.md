@@ -2,6 +2,17 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.23.10] - 2026-11-28
+### Fixed
+- **Settings Locks**: The lock icons in the HUD's settings window work with the current Nik's Settings Locks again:
+  - Their tooltips show readable text instead of raw text keys like "NSL.Tooltip.Hard".
+  - Settings **Locked for players** show their lock and can no longer be changed by players. Clicking the icon goes through all three lock types (Suggested value, Locked for players, Locked for everyone) instead of removing a "Locked for players" lock.
+  - Users with the "Modify Configuration Settings" permission count as lock managers when Nik's Settings Locks allows it, and Trusted Players who manage locks can now save them (a GM has to be connected).
+  - Switching to **Locked for everyone** puts the locked value on your own client right away.
+  - Switching between lock types keeps the locked value, like in Nik's Settings Locks.
+  - A suggested value that was removed and set again now reaches players again.
+  - With Nik's Settings Locks 14.7.0 or newer, the HUD's settings window uses its official interface for locks, and an open settings window follows lock changes right away, including ones made by someone else.
+
 ## [14.23.9] - 2026-11-28
 ### Added
 - **Escape closes menus**: <kbd>Esc</kbd> now closes the open menu. In the search field it clears the search first, then closes the menu. Open windows and Foundry's own menus still close first, and selected tokens are no longer released when <kbd>Esc</kbd> only closed a menu.

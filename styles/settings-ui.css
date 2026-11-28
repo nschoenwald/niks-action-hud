@@ -690,16 +690,20 @@
 	font-size: 11px;
 }
 
-.hud-lock-icon.unlocked {
+.hud-lock-icon.none {
 	color: var(--nah-cfg-ink-faint);
 }
 
-.hud-lock-icon.unlocked:hover {
+.hud-lock-icon.none:hover {
 	color: var(--nah-cfg-ink-soft);
 }
 
 .hud-lock-icon.soft {
 	color: #f0c040;
+}
+
+.hud-lock-icon.player {
+	color: var(--nah-sky);
 }
 
 .hud-lock-icon.hard {

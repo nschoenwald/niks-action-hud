@@ -62,7 +62,7 @@ An on-screen action bar for **D&D 5e** and **Shadowdark** in **Foundry VTT v14**
 ## ⚙️ For GMs
 
 - **Who can change what**: Players can always change their own settings. Only users allowed to change world settings in Foundry can change the shared ones, such as the menu layout and backups.
-- **Settings Locks**: With [Nik's Settings Locks](https://github.com/nschoenwald/niks-settings-locks) installed, you can lock any player setting right from the HUD's settings window.
+- **Settings Locks**: With [Nik's Settings Locks](https://github.com/nschoenwald/niks-settings-locks) installed, lock managers can lock any player setting right from the HUD's settings window. Click the lock icon next to a setting to go through **Suggested value**, **Locked for players** and **Locked for everyone**; right-click goes the other way. Locking uses your current value, and switching between lock types keeps the locked value. Everyone Nik's Settings Locks counts as a lock manager can do this, including Trusted Players while a GM is connected. An open settings window shows lock changes right away, also those made by someone else (needs Nik's Settings Locks 14.7.0 or newer).
 
 ---
 

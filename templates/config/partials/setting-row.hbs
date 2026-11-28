@@ -4,7 +4,7 @@
             {{#if lock.active}}
                 {{#if lock.canManage}}
                     <a class="hud-lock-icon {{lock.type}}" data-setting-key="{{key}}" title="{{lock.tooltip}}">
-                        <i class="fa-solid {{#if lock.isLocked}}fa-lock{{else}}fa-lock-open{{/if}}"></i>
+                        <i class="{{lock.icon}}"></i>
                     </a>
                 {{else if lock.isLocked}}
                     <span class="hud-lock-icon {{lock.type}}" title="{{lock.tooltip}}"><i class="fa-solid fa-lock"></i></span>

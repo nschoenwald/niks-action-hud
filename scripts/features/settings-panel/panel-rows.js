@@ -109,7 +109,7 @@ export function buildSettingSections(values, locks, lists = {}) {
 						lock,
 						disabled: Boolean(lock?.disabled),
 						// Shown (tooltip, click notice) where the control does not react.
-						blockedReason: lock?.isHard ? lock.tooltip : "",
+						blockedReason: lock?.blocked ? lock.tooltip : "",
 						control: text.control,
 						unit: text.unit && text.control === "number" ? localized("NAH.Panel.Unit.Max", text.unit) : text.unit,
 						checked: Boolean(value),

@@ -8,7 +8,7 @@ import { MODULE_ID } from "../../core/ids.js";
 import { buildContext } from "./view-model.js";
 import { DraftStore } from "./draft-store.js";
 import { readFormValues } from "./form-reader.js";
-import { bindPanelEvents, syncRangeDisplays } from "./panel-events.js";
+import { bindPanelEvents, bindLockUpdates, syncRangeDisplays } from "./panel-events.js";
 import { PANEL_ACTIONS } from "./actions/index.js";
 import { activateTab, captureChangeBaseline, refreshConfigStatus } from "./panel-utils.js";
 import { refreshPreview } from "./live-preview.js";
@@ -46,6 +46,7 @@ const boundActions = () => Object.fromEntries(
 
 export class NikHudConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
 	#stopStatusUpdates;
+	#stopLockUpdates = null;
 
 	static get DEFAULT_OPTIONS() {
 		return {
@@ -104,6 +105,7 @@ export class NikHudConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
 		await super._onFirstRender(context, options);
 		bindPanelEvents(this);
 		this.#stopStatusUpdates = this.draft.subscribe(() => refreshConfigStatus(this));
+		this.#stopLockUpdates = bindLockUpdates(this);
 	}
 
 	_onRender(context, options) {
@@ -118,6 +120,8 @@ export class NikHudConfigApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	async close(options = {}) {
 		this.#stopStatusUpdates?.();
+		this.#stopLockUpdates?.();
+		this.#stopLockUpdates = null;
 		if (!this.isSaving && window.NikHUD?.shell) {
 			try {
 				window.NikHUD.shell.refresh();
