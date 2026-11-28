@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.23.9] - 2026-11-28
+### Fixed
+- **Fonts**: Firefox no longer fills the browser console with "Glyph bbox was incorrect" font warnings, for example with the Frostborn theme. The bundled fonts look exactly the same as before.
+
 ## [14.23.8] - 2026-11-22
 ### Changed
 - **French translation**: Submenu Open Direction: the French description now matches the English one (thanks Kameleau).
