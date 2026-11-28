@@ -13,6 +13,7 @@ import { pressClosesDrawer } from "./outside-click.js";
 import { setThemeClass } from "../../core/theme-class.js";
 import { armGesture } from "../interaction/pointer-session.js";
 import { openFavoritePicker } from "../pins/picker.js";
+import { dismissDetachedHoverCard } from "../hovercard/hovercard.js";
 const { renderTemplate } = foundry.applications.handlebars;
 import { DRAG_THRESHOLD_PX, HOLD_DRAG_MS, NO_DRAG_SELECTOR, TEMPLATE_DIR, loc } from "./constants.js";
 import { bindRuntime, hud } from "./context.js";
@@ -143,6 +144,7 @@ async function paintDock() {
 	if (buttonShape) bar.dataset.buttonShape = buttonShape;
 	else delete bar.dataset.buttonShape;
 	bar.innerHTML = `${bannerMarkup}${ribbonHtml}${favLayout === "rail" ? railHtml : ""}`;
+	dismissDetachedHoverCard();
 	// Counts DOM rewrites, so measurements of the dock's contents (drawer overhang) know when to redo them.
 	root._paintGeneration = (root._paintGeneration ?? 0) + 1;
 	fitRibbonLabels(root);

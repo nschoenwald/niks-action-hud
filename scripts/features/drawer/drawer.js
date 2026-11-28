@@ -20,6 +20,7 @@ import { applyDrawerFilter } from "./search.js";
 import { renderSegments, renderUses } from "./segments.js";
 import { setDrawerToggle } from "../../core/drawer-toggles.js";
 import { readSetting } from "../../core/setting-read.js";
+import { dismissDetachedHoverCard } from "../hovercard/hovercard.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
 const loc = (key, fallback = "") => game.i18n?.localize?.(`NAH.${key}`) || fallback;
@@ -295,6 +296,7 @@ export async function paintDrawer(categoryId) {
 	}
 	container.innerHTML = html;
 	container._paintedHtml = html;
+	dismissDetachedHoverCard();
 
 	scrollMemory.settle(container.dataset);
 	container.classList.add("active");
@@ -419,10 +421,18 @@ function bindDrawerInput(container) {
 		const input = event.target.closest('[data-action="filter-drawer"]');
 		if (input) submitSearch(input.value);
 	});
+	// Escape in the search field clears it; in an empty field it closes the drawer (keybindings don't run while typing).
 	container.addEventListener("keydown", (event) => {
 		const input = event.target.closest('[data-action="filter-drawer"]');
-		if (!input || event.key !== "Escape" || !input.value) return;
+		if (!input || event.key !== "Escape") return;
 		event.preventDefault();
+		if (!input.value) {
+			// Core's Escape must not run as well once the field has lost focus (it would release the tokens).
+			event.stopPropagation();
+			input.blur();
+			hud.closeDrawer();
+			return;
+		}
 		clearTimeout(searchTimer);
 		input.value = "";
 		void applyDrawerFilter(hud, "");

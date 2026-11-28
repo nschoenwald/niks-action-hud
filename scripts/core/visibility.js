@@ -1,6 +1,10 @@
-/** The show/hide keybinding: hide the HUD while a character is shown, otherwise bring it back. */
+/**
+ * The show/hide keybinding: hide the HUD while it is shown, otherwise bring it back. A HUD hidden this way
+ * stays hidden until the keybinding is pressed again or a token is selected.
+ */
 export function toggleHudVisibility(hud, disabled) {
 	if (disabled) return;
-	if (hud.currentActor) hud.hideHud();
+	if (hud.isHiddenByUser) hud.showByUser();
+	else if (hud.currentActor) hud.hideByUser();
 	else hud.refresh();
 }

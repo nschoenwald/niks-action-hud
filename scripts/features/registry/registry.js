@@ -45,9 +45,21 @@ export async function loadDrawer(hud, actor, categoryId, category = null) {
 		// Only keep it if no refresh happened while the provider was working.
 		if (drawers && drawersFor(actor) === drawers) drawers.set(key, data ?? null);
 	}
-	if (data && actor?.id) {
-		hud._drawerCache ??= new Map();
-		hud._drawerCache.set(`${actor.id}:${categoryId}`, data);
+	if (data && actor) {
+		if (!lastKnown.has(actor)) lastKnown.set(actor, new Map());
+		lastKnown.get(actor).set(key, data);
 	}
 	return data;
+}
+
+/**
+ * The last drawer an async-only provider built for this actor object, kept across revisions so the empty-drawer
+ * check has an answer before the next build finishes. Weakly keyed: dropped with the actor (and copies of an
+ * unlinked token never answer for each other).
+ */
+const lastKnown = new WeakMap();
+
+/** @returns {object|undefined} */
+export function lastKnownDrawer(actor, categoryId) {
+	return actor ? lastKnown.get(actor)?.get(String(categoryId)) : undefined;
 }

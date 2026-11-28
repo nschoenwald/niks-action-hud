@@ -13,7 +13,7 @@ import { escapeHtml } from "../../../core/escape.js";
 import { abilityActionName, getAbilityIcon, getSkillIcon, getToolIcon } from "../lib/icons.js";
 import { _getRestStrings } from "../lib/rests.js";
 import { getAbilityRuleText, getSkillRuleText } from "../lib/rule-text.js";
-import { buildMacroCard } from "../../../core/macro-card.js";
+import { buildMacroCard, macroTokenFor } from "../../../core/macro-card.js";
 import { text } from "../../../core/text.js";
 import { safeFromUuid } from "../../base.js";
 
@@ -104,7 +104,7 @@ export const ACTION_HANDLERS = {
 				icon: getAbilityIcon(key),
 				badges: [],
 				specs: [{ icon: "fas fa-dice-d20", label: TXT.modifier(), value: signedValue(mod) }],
-				description: paragraphs || `<p>Roll a ${abilityLabel(key)} ability check.</p>`,
+				description: paragraphs,
 				footer: rollFooter(),
 			};
 		},
@@ -137,7 +137,7 @@ export const ACTION_HANDLERS = {
 					{ icon: "fas fa-shield-halved", label: text("NAH.Tooltips.Card.SavingThrow", "Saving Throw"), value: signedValue(total) },
 					{ icon: proficient ? "fas fa-check-circle" : "far fa-circle", label: text("NAH.Tooltips.Card.Proficiency", "Proficiency"), value: proficient ? TXT.proficient() : TXT.notProficient() },
 				],
-				description: `<p>${escapeHtml(rule.save || `Roll a ${abilityLabel(key)} saving throw.`)}</p>`,
+				description: rule.save ? `<p>${escapeHtml(rule.save)}</p>` : "",
 				footer: rollFooter(),
 			};
 		},
@@ -168,7 +168,7 @@ export const ACTION_HANDLERS = {
 				specs: [
 					{ icon: "fas fa-dice-d20", label: TXT.modifier(), value: signedValue(data?.total ?? 0) },
 				],
-				description: `<p>${escapeHtml(rule || `Roll a ${meta?.label || key} check.`)}</p>`,
+				description: rule ? `<p>${escapeHtml(rule)}</p>` : "",
 				footer: rollFooter(),
 			};
 		},
@@ -195,7 +195,8 @@ export const ACTION_HANDLERS = {
 					{ icon: "fas fa-tools", label: TXT.modifier(), value: signedValue(data?.total ?? 0) },
 					{ icon: "fas fa-brain", img: getAbilityIcon(abilityKey), label: TXT.governedBy(), value: abilityLabel(abilityKey) },
 				],
-				description: `<p>Roll a ${label} tool check governed by ${abilityLabel(abilityKey)}.</p>`,
+				// Title, subtitle and the "Governed By" line say it all; no rules text exists for tools.
+				description: "",
 				footer: rollFooter(),
 			};
 		},
@@ -233,7 +234,7 @@ export const ACTION_HANDLERS = {
 			if (id === "help") return undefined;
 			const macro = (await safeFromUuid(id)) || game.macros?.get(id);
 			if (!macro) return missingNotice("NAH.Messages.MissingMacro", "Macro not found: {id}", id);
-			return macro.execute({ actor, token: actor.token });
+			return macro.execute({ actor, token: macroTokenFor(actor) });
 		},
 		describe: ({ args: [id] }) => {
 			const macro = game.macros?.get(id);

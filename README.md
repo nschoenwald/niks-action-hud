@@ -21,19 +21,20 @@ An on-screen action bar for **D&D 5e** and **Shadowdark** in **Foundry VTT v14**
 - **Everything in one place**: Attacks, spells, features, inventory, ability checks, saves, skills and rests, sorted into tabs.
 - **Follows your selection**: Shows the selected token's actions. With nothing selected, it shows your own character.
 - **Search**: Type in any menu to search all of a character's actions at once.
-- **Favorites**: Click the star on any entry to pin it next to the HUD for one-click use. NPCs can get their attacks and spells pinned automatically.
+- **Favorites**: Click the star on any entry to pin it next to the HUD for one-click use, or use the **+** slot to pick from a searchable list (arrow keys and <kbd>Enter</kbd> work there too). NPCs can get their attacks and spells pinned automatically. Copies of the same unlinked NPC share one favorites list; a copy that no longer has an item just doesn't show its pin.
 - **Menus stay open while you target**: Clicking a token on the canvas (for example to target it with a smart-target module) keeps the open menu open. Clicking empty canvas or elsewhere closes it.
 - **Out of the way while targeting**: The HUD and its menus hide while you place a spell template or pick a teleport destination (Automated Animations' teleport, also with the teleport UI of Nik's Foundry Tweaks or older versions of Nik's DnD5e Tweaks), and come back when you're done or cancel.
-- **Hover cards**: Hover an entry to see its details. Cards open on the side the HUD unfolds towards (away from the dock), and tooltips of links inside a card (for example D&D 5e rule or item links) open further in the same direction, past the card's edge.
+- **Hover cards**: Hover an entry to see its details. A card stays open while the character changes (damage, effects, someone else's turn) and only closes when its entry goes away or the HUD shows someone else. Cards open on the side the HUD unfolds towards (away from the dock), and tooltips of links inside a card (for example D&D 5e rule or item links) open further in the same direction, past the card's edge.
 - **Move and resize**: Drag the HUD anywhere and resize it from the corner (double-click the corner to reset). Each player's layout is remembered per browser.
 - **Fits any screen**: The HUD follows Foundry's **Interface Scale** and, with **Scale with Window Size** (HUD settings, Display, on by default), grows on large windows and shrinks on small ones. It always stays inside the window and shrinks to fit when it would be taller than the screen. Hover cards are sized along with the HUD.
 - **Quick shortcuts**:
   - Right-click an entry to open its sheet.
   - <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + right-click to use it right away.
   - Click the portrait to open the character sheet; double-click it to jump to the token.
+  - <kbd>Esc</kbd> closes the open menu (in the search field it first clears the search). Open windows and Foundry's own menus still close first.
 - **End your turn**: On your turn in combat, an **End Turn** button appears on the HUD.
   - With [Nik's DnD5e Tweaks](https://github.com/nschoenwald/niks-dnd5e-tweaks) legendary action placeholders, creatures with legendary actions get a **Pass Legendary** button during a placeholder turn.
-- **Show or hide**: Press <kbd>Shift</kbd>+<kbd>H</kbd> (you can change this in Configure Controls).
+- **Show or hide**: Press <kbd>Shift</kbd>+<kbd>H</kbd> (you can change this in Configure Controls) or use **Hide HUD** in the portrait's right-click menu. The HUD stays hidden, also through turn changes, until you press the key again or select a token.
 - **Minimize**: Turn on **Minimize Button** in the HUD settings (Display) to get a button on the name row that shrinks the HUD down to the name and portrait. The End Turn button stays usable while minimized.
 - **Make it yours**:
   - 13 themes (12 dark and the light, Greek-inspired Thairesia) and different button shapes.

@@ -45,7 +45,7 @@ export function createPortraitMenu(root) {
 		{ label: loc("Portrait.CenterOnToken", "Center on token"), icon: "fa-solid fa-crosshairs", callback: centerOnToken },
 		{ label: loc("Portrait.UseActorArt", "Use actor art"), icon: "fa-solid fa-user", visible: usingToken, callback: togglePortraitSource },
 		{ label: loc("Portrait.UseTokenArt", "Use token art"), icon: "fa-solid fa-chess-pawn", visible: () => !usingToken(), callback: togglePortraitSource },
-		{ label: loc("Portrait.HideHud", "Hide HUD"), icon: "fa-solid fa-eye-slash", callback: () => hud.hideHud() },
+		{ label: loc("Portrait.HideHud", "Hide HUD"), icon: "fa-solid fa-eye-slash", callback: () => hud.hideByUser() },
 	];
 	return new foundry.applications.ux.ContextMenu(root, ".nah-portrait-frame[data-action]", entries, { jQuery: false, fixed: true });
 }

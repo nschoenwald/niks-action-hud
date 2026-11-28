@@ -7,6 +7,7 @@ import { localizeCategory } from "../../core/localization.js";
 import { sectionCategoryId } from "../../core/category-id.js";
 import { buildIndex, fold, search } from "./search-index.js";
 import { heading } from "../../providers/shared/drawer-model.js";
+import { dismissDetachedHoverCard } from "../hovercard/hovercard.js";
 
 
 
@@ -168,5 +169,6 @@ export async function applyDrawerFilter(hud, query) {
 	} else {
 		scrollArea.innerHTML = renderRows(groupHits(hits, categories));
 	}
+	dismissDetachedHoverCard();
 	scrollArea.scrollTop = 0;
 }

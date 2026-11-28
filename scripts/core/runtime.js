@@ -40,8 +40,15 @@ function virtualTokenFor(actor) {
 	};
 }
 
+/** Identity of a subject token across refreshes (the stand-in token is rebuilt each time and has no id). */
+const tokenKey = (token) => token?.document?.id ?? token?.id ?? null;
+
+/** The user hid the HUD (keybinding or portrait menu); it stays hidden until shown again or a token is selected. */
+let hiddenByUser = false;
+
 /** Decide which token/actor the HUD should display for this user, or null for none. */
 function resolveSubject(profile) {
+	if (hiddenByUser) return null;
 	if (game.settings.get(MODULE_ID, "disableHUD")) return null;
 	if (profile.hudEnabled === false || (profile.hideForGm && game.user.isGM)) return null;
 
@@ -99,9 +106,11 @@ export const hud = {
 
 	/** Recompute the subject and ask every view to repaint. */
 	refresh() {
-		HoverCard.dismissHoverCard(true);
 		refreshedTurn = activeTurnKey();
 		const subject = resolveSubject(readProfile());
+		// A card about the same actor stays open; repaints that remove its row close it (see the views).
+		const before = hudStore.get();
+		if ((subject?.actor ?? null) !== before.actor || tokenKey(subject) !== tokenKey(before.token)) HoverCard.dismissHoverCard(true);
 		hudStore.patch({
 			actor: subject?.actor ?? null,
 			token: subject ?? null,
@@ -111,6 +120,21 @@ export const hud = {
 
 	/** Refresh at the next frame; any further requests until then are folded into it. */
 	requestRefresh,
+
+	/** Whether the user hid the HUD with the keybinding or the portrait menu. */
+	get isHiddenByUser() { return hiddenByUser; },
+
+	/** Hide the HUD on the user's request; it stays hidden until showByUser() or a token is selected. */
+	hideByUser() {
+		hiddenByUser = true;
+		hud.hideHud();
+	},
+
+	/** Bring back a HUD the user hid. */
+	showByUser() {
+		hiddenByUser = false;
+		hud.refresh();
+	},
 
 	/** Remove the HUD entirely (disabled / hidden) until the next refresh. */
 	hideHud() {
@@ -195,10 +219,23 @@ const IRRELEVANT_TOKEN_CHANGES = new Set([
 
 function registerDocumentHooks() {
 	const refresh = requestRefresh;
-	const isCurrent = (actor) => Boolean(hud.currentActor && actor && actor.id === hud.currentActor.id);
+	/**
+	 * Whether a change to `actor` can alter what the HUD shows: the shown actor itself, or the world actor
+	 * behind it (unlinked tokens inherit from it). Another unlinked copy of the same actor shares the id but
+	 * not the object, so changes to it are ignored.
+	 */
+	const isCurrent = (actor) => {
+		const shown = hud.currentActor;
+		if (!shown || !actor) return false;
+		return actor === shown || (actor.id === shown.id && !actor.isToken);
+	};
 	const isShownToken = (id) => Boolean(id) && [hud.currentToken?.id, hud.currentToken?.document?.id].includes(id);
 
-	Hooks.on("controlToken", refresh);
+	// Selecting a token is a deliberate request to see it: it also brings back a HUD the user hid.
+	Hooks.on("controlToken", (_token, controlled) => {
+		if (controlled) hiddenByUser = false;
+		refresh();
+	});
 
 	// A combatant matters when it is the shown actor's, or when the change moved the turn to someone
 	// else (initiative re-sorts and removals can do that without an updateCombat).
@@ -218,10 +255,12 @@ function registerDocumentHooks() {
 	const onItemChange = (item) => { if (isCurrent(item.parent || item.actor)) refresh(); };
 	Hooks.on("createItem", onItemChange);
 	Hooks.on("updateItem", onItemChange);
-	// Cleanup runs once, on the client of the user who deleted the document.
+	// Cleanup runs once, on the client of the user who deleted the document. An unlinked token's favorites
+	// live on its world actor and are shared by every copy; the copy that lost the item simply stops
+	// showing the pin (favorites are checked against the shown actor's items), so nothing is written.
 	Hooks.on("deleteItem", (item, _options, userId) => {
 		const owner = item.parent || item.actor;
-		if (owner && userId === game.user.id) void Pins.removeFavorite(hud, item.id, owner);
+		if (owner && !owner.isToken && userId === game.user.id) void Pins.removeFavorite(hud, item.id, owner);
 	});
 
 	const onEffectChange = (effect) => {

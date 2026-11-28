@@ -7,6 +7,7 @@ import { parseRef } from "../../core/action-ref.js";
 import { readProfile } from "../../core/profile.js";
 import { DOM_IDS } from "../../core/ids.js";
 import { inwardSideFor } from "../dock/layout.js";
+import { isThemeAvailable, getDefaultTheme } from "../settings-panel/ui-constants.js";
 
 /** Delay before a card first appears, so casual pointer movement does not pop cards up. */
 const OPEN_DELAY_MS = 200;
@@ -173,8 +174,8 @@ class HUDTooltipManager {
 			}
 		}
 
-		const config = readProfile();
-		const theme = config.theme || "arcanum";
+		let theme = readProfile().theme || getDefaultTheme();
+		if (!isThemeAvailable(theme)) theme = getDefaultTheme();
 		tooltipNode.className = `theme-${theme} active`;
 
 		this._populateMarkup(tooltipNode, tooltipPayload, enrichedHtml);
@@ -485,5 +486,11 @@ export function revealHoverCard(shell, itemId, eventOrEl) {
 
 export function dismissHoverCard(immediate = false) {
 	tooltipInstance.hide(immediate);
+}
+
+/** Close the card when a repaint removed the row it belongs to (or is being built for). */
+export function dismissDetachedHoverCard() {
+	const anchors = [tooltipInstance.shownAnchor, tooltipInstance.pendingAnchor].filter(Boolean);
+	if (anchors.some((anchor) => !anchor.isConnected)) tooltipInstance.hide(true);
 }
 

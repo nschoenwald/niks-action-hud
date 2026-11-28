@@ -10,6 +10,7 @@ import { shadowdarkDefinition } from "../providers/shadowdark/provider.js";
 import { providerRegistry } from "../providers/registry.js";
 import { MODULE_ID } from "./ids.js";
 import { toggleHudVisibility } from "./visibility.js";
+import { closeDrawerOnEscape } from "../features/drawer/escape-close.js";
 import { mayMirror } from "./mirror-guard.js";
 import { MIRRORED_OPTIONS, defaultOf } from "./setting-schema.js";
 import { registerResetMarker } from "./settings-reset.js";
@@ -110,6 +111,14 @@ function registerKeybindings() {
 		...i18nPair("ToggleVisibility", "Keybindings"),
 		editable: [{ key: "KeyH", modifiers: ["Shift"] }],
 		onDown: () => toggleHudVisibility(hud, game.settings.get(MODULE_ID, "disableHUD")),
+		restricted: false,
+		precedence: DEFAULT_PRECEDENCE(),
+	});
+	// Escape closes an open drawer; it runs before core's "dismiss" and passes on when that has more to close.
+	game.keybindings.register(MODULE_ID, "closeDrawer", {
+		name: "NAH.UI.CloseDrawer",
+		uneditable: [{ key: "Escape" }],
+		onDown: () => closeDrawerOnEscape(hud),
 		restricted: false,
 		precedence: DEFAULT_PRECEDENCE(),
 	});

@@ -8,6 +8,7 @@ import { actionRows } from "../../providers/shared/drawer-model.js";
 import { localizeCategory } from "../../core/localization.js";
 import { iconMarkup } from "../../core/icon-source.js";
 import { segmentsText } from "../../providers/shared/row-model.js";
+import { hudStore } from "../../core/store.js";
 
 const t = (key, fallback) => {
 	const value = game.i18n?.localize?.(`NAH.${key}`);
@@ -49,6 +50,9 @@ function closePicker() {
 	document.querySelector(".nah-fav-picker")?.remove();
 }
 
+// The picker lists one actor's actions: close it when the HUD shows another actor (or none).
+hudStore.watch(["actor"], closePicker);
+
 /**
  * Open the picker next to `anchor`.
  * @param {object} hud
@@ -56,7 +60,12 @@ function closePicker() {
  */
 export async function openFavoritePicker(hud, anchor) {
 	closePicker();
+	const actor = hud.currentActor;
 	const groups = await collectCandidates(hud);
+	if (hud.currentActor !== actor) return;
+	// A repaint while the drawers loaded may have replaced the "+" slot.
+	if (!anchor.isConnected) anchor = document.querySelector('#nah-dock [data-action="add-favorite"]');
+	if (!anchor) return;
 
 	const panel = document.createElement("div");
 	panel.className = "nah-fav-picker";
@@ -94,7 +103,7 @@ export async function openFavoritePicker(hud, anchor) {
 
 	const choose = async (id) => {
 		closePicker();
-		await hud.addFavorite(id);
+		if (hud.currentActor === actor) await hud.addFavorite(id);
 	};
 	list.addEventListener("click", (event) => {
 		const pick = event.target.closest("[data-pick-id]");
@@ -107,6 +116,19 @@ export async function openFavoritePicker(hud, anchor) {
 		if (event.key !== "Enter") return;
 		const first = list.querySelector("[data-pick-id]");
 		if (first) void choose(first.dataset.pickId);
+	});
+
+	// Arrow keys move between the search field and the entries (Enter on an entry picks it, as a button does).
+	panel.addEventListener("keydown", (event) => {
+		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+		const entries = [...list.querySelectorAll("[data-pick-id]")];
+		if (!entries.length) return;
+		event.preventDefault();
+		const at = entries.indexOf(document.activeElement);
+		const next = event.key === "ArrowDown" ? at + 1 : at - 1;
+		if (next < 0) input.focus();
+		else entries[Math.min(next, entries.length - 1)].focus();
+		entries[Math.min(Math.max(next, 0), entries.length - 1)].scrollIntoView({ block: "nearest" });
 	});
 
 	// The dock is scaled with CSS zoom; the picker lives on <body>, so match the dock's scale and

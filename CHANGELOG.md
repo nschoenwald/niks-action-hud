@@ -3,7 +3,21 @@
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
 ## [14.23.9] - 2026-11-28
+### Added
+- **Escape closes menus**: <kbd>Esc</kbd> now closes the open menu. In the search field it clears the search first, then closes the menu. Open windows and Foundry's own menus still close first, and selected tokens are no longer released when <kbd>Esc</kbd> only closed a menu.
+- **Favorites picker**: The arrow keys move through the list of the **+** slot.
+
+### Changed
+- **Ammunition menu**: The ammunition picker now matches the HUD's size, like the other HUD popups.
+- **Hover cards**: Skill, ability, saving throw and tool cards no longer show English filler text like "Roll a Stealth check." when there is no rules text. The scale badge shown while resizing now shows just the percentage, so it reads the same in every language.
+
 ### Fixed
+- **Hiding the HUD**: A HUD hidden with <kbd>Shift</kbd>+<kbd>H</kbd> or **Hide HUD** in the portrait menu now stays hidden until you press the key again or select a token. Before, it came back at the next turn change.
+- **Hover cards**: A hover card no longer closes while you read it just because the character changed (damage, an effect, another combatant's turn). It now only closes when its entry goes away or the HUD shows someone else.
+- **Favorites on unlinked NPCs**: Deleting an item from one copy of an unlinked NPC no longer removes that favorite from every other copy. Pinning on a copy now saves once instead of updating every copy on the scene, and placing several copies at once no longer fills their favorites several times over.
+- **Favorites picker**: The picker closes when the HUD switches to another character, so a pick can't land on the wrong one.
+- **Macros**: A pinned macro now receives the HUD character's token (the selected one, or one on the scene) instead of none for linked characters.
+- **Favorite dialog**: Right-clicking a favorite that points into a compendium actor no longer fails.
 - **Fonts**: Firefox no longer fills the browser console with "Glyph bbox was incorrect" font warnings, for example with the Frostborn theme. The bundled fonts look exactly the same as before.
 
 ## [14.23.8] - 2026-11-22

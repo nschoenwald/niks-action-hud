@@ -5,9 +5,10 @@
 
 import { parseRef, documentIdOf } from "../../core/action-ref.js";
 import { MODULE_ID } from "../../core/ids.js";
+import { safeFromUuidSync } from "../../providers/base.js";
 
 const TEMPLATES = `modules/${MODULE_ID}/templates/dialogs`;
-const text = (key, fallback) => game.i18n.localize(key) || fallback;
+const text = (key, fallback) => (game.i18n.has(key) ? game.i18n.localize(key) : fallback);
 const render = (name, data) => foundry.applications.handlebars.renderTemplate(`${TEMPLATES}/${name}.hbs`, data);
 
 /** Ask a question with a few buttons; resolves with the pressed button's action, or null when dismissed. */
@@ -31,10 +32,10 @@ const removeButton = (action, label, extra = {}) => ({ action, label, icon: "fas
 function describePinTarget(hud, actor, pinId) {
 	const { kind, args } = parseRef(pinId);
 	if (kind === "macro") {
-		const macro = fromUuidSync(args[0]) || game.macros?.get(args[0]);
+		const macro = safeFromUuidSync(args[0]) || game.macros?.get(args[0]);
 		return { doc: macro ?? null, label: macro?.name ?? "Custom Action", icon: macro?.img || "icons/svg/dice-target.svg", isMacro: true };
 	}
-	const doc = actor.items?.get(documentIdOf(pinId) ?? "") || fromUuidSync(pinId);
+	const doc = actor.items?.get(documentIdOf(pinId) ?? "") || safeFromUuidSync(pinId);
 	if (doc) return { doc, label: doc.name, icon: doc.img || "icons/svg/item-bag.svg", isMacro: false };
 
 	const virtual = hud.provider?.buildFavoriteEntry?.(actor, pinId);

@@ -1,7 +1,7 @@
 import { readProfile } from "../../core/profile.js";
 import { readSetting } from "../../core/setting-read.js";
-import { MODULE_ID, FLAGS } from "../../core/ids.js";
-import { liveFavorites } from "./pins.js";
+import { MODULE_ID } from "../../core/ids.js";
+import { favoritesHolder, liveFavorites, writeFavorites } from "./pins.js";
 
 /**
  * NPC auto-favorites: when an NPC token is placed and its actor has no favorites yet, pin its
@@ -14,6 +14,9 @@ function readOption(key, fallback) {
 	if (game.settings?.settings?.has(`${MODULE_ID}.${key}`)) return readSetting(key);
 	return readProfile()?.[key] ?? fallback;
 }
+
+/** Favorite holders (see pins.js) whose auto-favorites are being saved right now. */
+const claimed = new Set();
 
 /** Items the HUD must never pin. */
 const isPinnable = (item) => Boolean(item) && item.pinnable !== false && item.flags?.[MODULE_ID]?.pinnable !== false;
@@ -36,11 +39,11 @@ async function autoFavoriteNpcToken(tokenDoc, userId = game.user.id) {
 	const actor = tokenDoc?.actor || (tokenDoc?.actorId ? game.actors?.get(tokenDoc.actorId) : null);
 	if (!actor || !rules.isNpc(actor)) return;
 
-	// Check if that NPC has not favorites set yet
-	const baseActor = actor.isToken ? (game.actors?.get(actor.id) || actor.baseActor) : null;
-	const hasFavorites = liveFavorites(actor).length > 0 || (baseActor && liveFavorites(baseActor).length > 0);
-	if (hasFavorites) return;
-
+	// Only NPCs without favorites yet. Copies of an unlinked token share their world actor's list, so
+	// tokens placed together (pasted, dropped as a group) must not each fill it: one claim per holder.
+	const holder = favoritesHolder(actor);
+	const claim = holder.uuid ?? holder.id;
+	if (claimed.has(claim) || liveFavorites(actor).length > 0) return;
 	if (!actor.items || typeof actor.items.filter !== "function") return;
 
 	// Ordered qualifying items (provider rules)
@@ -57,41 +60,18 @@ async function autoFavoriteNpcToken(tokenDoc, userId = game.user.id) {
 		if (qualifyingItems.length === 0) return;
 	}
 
-	const favoriteIds = qualifyingItems.map((item) => item.id);
-
-	// Persist favorites to token actor and base actor
+	claimed.add(claim);
 	try {
-		await actor.setFlag(MODULE_ID, FLAGS.FAVORITES, favoriteIds);
+		await writeFavorites(actor, qualifyingItems.map((item) => item.id));
 	} catch (err) {
-		console.warn(`Nik's Action HUD | Failed to set favorites on token actor ${actor.id}:`, err);
-	}
-
-	if (baseActor && !baseActor.pack && !baseActor.compendium && (baseActor.isOwner || game.user?.isGM)) {
-		try {
-			await baseActor.setFlag(MODULE_ID, FLAGS.FAVORITES, favoriteIds);
-		} catch (err) {
-			console.warn(`Nik's Action HUD | Failed to set favorites on base actor ${baseActor.id}:`, err);
-		}
-	}
-
-	// Synchronize any other unlinked tokens of the same base actor on canvas
-	if (canvas?.tokens?.placeables) {
-		for (const placeable of canvas.tokens.placeables) {
-			const tokActor = placeable.actor;
-			if (
-				tokActor &&
-				tokActor.isToken &&
-				tokActor.id === (baseActor?.id ?? actor.id) &&
-				tokActor !== actor
-			) {
-				tokActor.setFlag(MODULE_ID, FLAGS.FAVORITES, favoriteIds).catch(() => {});
-			}
-		}
+		console.warn(`Nik's Action HUD | Failed to set favorites on ${holder.name ?? holder.id}:`, err);
+	} finally {
+		claimed.delete(claim);
 	}
 
 	// Refresh action menu if displaying this actor
 	const currentActor = window.NikHUD?.shell?.currentActor;
-	if (currentActor?.id === actor.id || currentActor?.id === baseActor?.id) {
+	if (currentActor?.id === actor.id) {
 		window.NikHUD?.shell?.requestRefresh?.();
 	}
 }

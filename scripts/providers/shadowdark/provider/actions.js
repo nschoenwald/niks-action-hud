@@ -2,7 +2,7 @@
  * Shadowdark action handlers, one per action kind (see core/action-ref.js).
  */
 
-import { buildMacroCard } from "../../../core/macro-card.js";
+import { buildMacroCard, macroTokenFor } from "../../../core/macro-card.js";
 import { text } from "../../../core/text.js";
 import { safeFromUuid } from "../../base.js";
 import { rollOptionsFor } from "./rolls.js";
@@ -43,7 +43,7 @@ export const ACTION_HANDLERS = {
 		tooltip: async ({ args: [id] }) => buildMacroCard(id),
 		run: async ({ actor, args: [id] }) => {
 			const macro = (await safeFromUuid(id)) || game.macros?.get(id);
-			if (macro) return macro.execute({ actor, token: actor.token });
+			if (macro) return macro.execute({ actor, token: macroTokenFor(actor) });
 			ui.notifications.warn(text("NAH.Messages.MissingMacro", "Macro not found: {id}", { id }));
 			return undefined;
 		},

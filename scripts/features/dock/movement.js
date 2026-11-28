@@ -76,7 +76,8 @@ function showScaleIndicator(root, scale, isReset = false) {
 		root.appendChild(badge);
 	}
 	const pct = Math.round(scale * 100);
-	badge.textContent = isReset ? `Scale: ${pct}% (Reset)` : `Scale: ${pct}%`;
+	// Numbers only, so the badge needs no translation; a reset adds the undo arrow.
+	badge.textContent = isReset ? `↺ ${pct}%` : `${pct}%`;
 	badge.classList.add("visible");
 	clearTimeout(indicatorTimer);
 	indicatorTimer = setTimeout(() => badge.classList.remove("visible"), 1200);

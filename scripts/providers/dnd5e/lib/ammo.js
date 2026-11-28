@@ -62,15 +62,21 @@ function node(tag, { className, text, attrs } = {}, ...kids) {
 	return el;
 }
 
-/** Place `popover` under (or above, when there is no room) the anchor rect, kept inside the viewport. */
+/**
+ * Place `popover` under (or above, when there is no room) the anchor rect, kept inside the viewport. The popover
+ * lives on <body> but takes the dock's CSS zoom, so it is as large as the HUD it opened from; its position is
+ * given in that zoomed coordinate space.
+ */
 function placeNear(popover, anchor) {
 	const gap = 6;
+	const zoom = parseFloat(document.getElementById("nah-dock")?.style.zoom) || 1;
+	popover.style.zoom = String(zoom);
 	const { width, height } = popover.getBoundingClientRect();
 	const room = { below: window.innerHeight - anchor.bottom, above: anchor.top };
 	const top = room.below >= height + gap || room.below >= room.above ? anchor.bottom + gap : anchor.top - height - gap;
 	const left = Math.min(Math.max(gap, anchor.left), window.innerWidth - width - gap);
-	popover.style.left = `${Math.round(left)}px`;
-	popover.style.top = `${Math.round(Math.max(gap, Math.min(top, window.innerHeight - height - gap)))}px`;
+	popover.style.left = `${Math.round(left / zoom)}px`;
+	popover.style.top = `${Math.round(Math.max(gap, Math.min(top, window.innerHeight - height - gap)) / zoom)}px`;
 }
 
 function anchorRect(event) {

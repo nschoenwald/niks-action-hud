@@ -3,7 +3,7 @@
  * (legendary actors, empty drawers).
  */
 
-import { loadDrawerSync } from "./registry.js";
+import { lastKnownDrawer, loadDrawerSync } from "./registry.js";
 import { hasActionRows } from "../../providers/shared/drawer-model.js";
 import { readSetting } from "../../core/setting-read.js";
 
@@ -15,7 +15,7 @@ export function categoryHasEntries(hud, actor, category) {
 	if (data) return hasActionRows(data);
 
 	// Providers that only answer asynchronously: fall back to the last known answer.
-	const cached = hud?._drawerCache?.get(`${actor.id}:${category.id}`);
+	const cached = lastKnownDrawer(actor, category.id);
 	return cached === undefined ? true : hasActionRows(cached);
 }
 

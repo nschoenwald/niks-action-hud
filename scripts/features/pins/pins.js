@@ -2,8 +2,9 @@
  * Pins feature: the actor's ordered favorites list (stored as an actor flag).
  */
 
-import { FLAGS } from "../../core/ids.js";
-import { getActorFlag, syncActorFlagWithLinkedTokens } from "../../core/actor-flags.js";
+import { FLAGS, MODULE_ID } from "../../core/ids.js";
+import { getActorFlag } from "../../core/actor-flags.js";
+import { mayEdit } from "../../core/permissions.js";
 import { parseRef, documentIdOf } from "../../core/action-ref.js";
 import { placePin } from "./ordering.js";
 
@@ -19,10 +20,41 @@ function isLiveFavorite(actor, id) {
 	return Boolean(actor.items?.get(documentIdOf(id) ?? "")) || id.includes(".");
 }
 
-/** The favorites stored on `actor`, minus ids that no longer resolve. */
+/** The world actor behind an unlinked token's actor, or null. */
+function worldActorOf(actor) {
+	if (!actor?.isToken) return null;
+	const base = game.actors?.get(actor.id) || actor.baseActor;
+	return base && !base.pack ? base : null;
+}
+
+/**
+ * The actor whose flag holds `actor`'s favorites. The copies of an unlinked token share their world actor's
+ * list (pin once, every copy has it) when the user may edit it; otherwise the token keeps its own.
+ */
+export function favoritesHolder(actor) {
+	const base = worldActorOf(actor);
+	return base && mayEdit(base) ? base : actor;
+}
+
+/** The stored list, minus ids that no longer resolve for the holder or for this actor (the list to edit and save). */
+function storedFavorites(actor) {
+	const holder = favoritesHolder(actor);
+	const stored = getActorFlag(holder, FLAGS.FAVORITES);
+	if (!Array.isArray(stored)) return [];
+	return stored.filter((id) => isLiveFavorite(actor, id) || (holder !== actor && isLiveFavorite(holder, id)));
+}
+
+/**
+ * The favorites `actor` shows: its stored list minus ids that don't resolve for this actor. A copy of an
+ * unlinked token that lost an item stops showing its pin while the other copies keep it.
+ */
 export function liveFavorites(actor) {
-	const stored = getActorFlag(actor, FLAGS.FAVORITES);
-	return Array.isArray(stored) ? stored.filter((id) => isLiveFavorite(actor, id)) : [];
+	return storedFavorites(actor).filter((id) => isLiveFavorite(actor, id));
+}
+
+/** Save `ids` as `actor`'s favorites (on its holder, see favoritesHolder). */
+export function writeFavorites(actor, ids) {
+	return favoritesHolder(actor).setFlag(MODULE_ID, FLAGS.FAVORITES, ids);
 }
 
 /**
@@ -32,14 +64,7 @@ export function liveFavorites(actor) {
  */
 export function listFavorites(shell) {
 	const activeActor = shell?.currentActor;
-	if (!activeActor) return [];
-
-	if (activeActor.isToken) {
-		const baseActor = game.actors?.get(activeActor.id) || activeActor.baseActor;
-		if (baseActor && Array.isArray(getActorFlag(baseActor, FLAGS.FAVORITES))) return liveFavorites(baseActor);
-	}
-
-	return liveFavorites(activeActor);
+	return activeActor ? liveFavorites(activeActor) : [];
 }
 
 /**
@@ -51,13 +76,10 @@ export async function toggleFavorite(shell, itemId) {
 	const activeActor = shell?.currentActor;
 	if (!activeActor || !itemId) return;
 
-	const currentFavorites = listFavorites(shell);
-	const isAlreadyFavorite = currentFavorites.includes(itemId);
-	const nextFavorites = isAlreadyFavorite
-		? currentFavorites.filter((id) => id !== itemId)
-		: [...currentFavorites, itemId];
+	const current = storedFavorites(activeActor);
+	const next = current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId];
 
-	await syncActorFlagWithLinkedTokens(activeActor, FLAGS.FAVORITES, nextFavorites);
+	await writeFavorites(activeActor, next);
 	shell.requestRefresh();
 }
 
@@ -71,11 +93,10 @@ export async function addFavorite(shell, itemId) {
 	const activeActor = shell?.currentActor;
 	if (!activeActor || !itemId) return false;
 
-	const currentFavorites = [...listFavorites(shell)];
-	if (currentFavorites.includes(itemId)) return false;
-	currentFavorites.push(itemId);
+	const current = storedFavorites(activeActor);
+	if (current.includes(itemId)) return false;
 
-	await syncActorFlagWithLinkedTokens(activeActor, FLAGS.FAVORITES, currentFavorites);
+	await writeFavorites(activeActor, [...current, itemId]);
 	shell.requestRefresh();
 	return true;
 }
@@ -89,17 +110,13 @@ export async function addFavorite(shell, itemId) {
 export async function removeFavorite(shell, itemId, actor = null) {
 	const targetActor = actor || shell?.currentActor;
 	if (!targetActor || !itemId) return;
-	if (!targetActor.isOwner && !game.user.isGM) return;
+	if (!mayEdit(favoritesHolder(targetActor))) return;
 
-	const existingFavorites = liveFavorites(targetActor);
-	if (!existingFavorites.includes(itemId)) return;
+	const existing = storedFavorites(targetActor);
+	if (!existing.includes(itemId)) return;
 
-	const updated = existingFavorites.filter((id) => id !== itemId);
-	await syncActorFlagWithLinkedTokens(targetActor, FLAGS.FAVORITES, updated);
-
-	if (shell?.currentActor?.id === targetActor.id) {
-		shell.requestRefresh();
-	}
+	await writeFavorites(targetActor, existing.filter((id) => id !== itemId));
+	if (shell?.currentActor?.id === targetActor.id) shell.requestRefresh();
 }
 
 /**
@@ -110,12 +127,11 @@ export async function movePin(shell, pinId, anchorId, after = false, actor = nul
 	const owner = actor || shell?.currentActor;
 	if (!owner || !pinId || !anchorId) return false;
 
-	const current = liveFavorites(owner);
+	const current = storedFavorites(owner);
 	const next = placePin(current, pinId, anchorId, after);
 	if (next === current) return false;
 
-	await syncActorFlagWithLinkedTokens(owner, FLAGS.FAVORITES, next);
+	await writeFavorites(owner, next);
 	if (shell?.currentActor?.id === owner.id) shell.requestRefresh();
 	return true;
 }
-
