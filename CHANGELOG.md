@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.23.11] - 2026-11-30
+### Changed
+- **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.
+
 ## [14.23.10] - 2026-11-28
 ### Fixed
 - **Settings Locks**: The lock icons in the HUD's settings window work with the current Nik's Settings Locks again:
