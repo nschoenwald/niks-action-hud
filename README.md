@@ -5,6 +5,8 @@
 [![Shadowdark System](https://img.shields.io/badge/Shadowdark-4.0.6%E2%80%934.1.x-purple.svg)](https://github.com/Muttley/foundryvtt-shadowdark)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/nschoenwald/niks-action-hud?color=purple)](https://github.com/nschoenwald/niks-action-hud/releases/latest)
+[![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-action-hud/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-action-hud/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-action-hud/module.zip?label=total%20downloads)](https://github.com/nschoenwald/niks-action-hud/releases)
 
 An on-screen action bar for **D&D 5e** and **Shadowdark** in **Foundry VTT v14**. Your attacks, spells, features, items and rolls are one click away, with no character sheet needed.
 
