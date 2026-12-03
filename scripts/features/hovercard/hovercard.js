@@ -204,13 +204,13 @@ class HUDTooltipManager {
 		if (Array.isArray(data.specs) && data.specs.length > 0) {
 			specsHtml = `
 				<div class="nah-tt-specs">
-					${data.specs.map((s) => {
+					${[...data.specs.filter((s) => !s.wide), ...data.specs.filter((s) => s.wide)].map((s) => {
 						const hasLabel = Boolean(s.label && String(s.label).trim());
 						const label = hasLabel ? `<span class="nah-tt-spec-label">${Handlebars.escapeExpression(s.label)}</span>` : "";
 						const val = Handlebars.escapeExpression(s.value || "");
 						const detail = s.detail ? ` <span class="nah-tt-spec-detail">${Handlebars.escapeExpression(s.detail)}</span>` : "";
 						return `
-							<div class="nah-tt-spec ${!hasLabel ? 'nah-tt-spec-no-label' : ''}">
+							<div class="nah-tt-spec ${!hasLabel ? 'nah-tt-spec-no-label' : ''} ${s.wide ? 'nah-tt-spec-wide' : ''}">
 								${s.img ? `<img src="${Handlebars.escapeExpression(s.img)}" class="nah-tt-spec-img" alt="">` : `<i class="${s.icon || 'fas fa-info-circle'} nah-tt-spec-icon"></i>`}
 								<div class="nah-tt-spec-content">
 									${label}

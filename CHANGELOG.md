@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.24.0] - 2026-12-03
+### Added
+- **Hover cards show triggers (D&D 5e)**: Reactions and timed bonus actions now show when you can use them under their activation, for example "When you are hit by an attack roll or targeted by the Magic Missile spell" for *Shield* or "Immediately after hitting a target with a Melee weapon or an Unarmed Strike" for the smite spells. The text is the trigger set on the item, the same one the item sheet and chat card show.
+
 ## [14.23.11] - 2026-11-30
 ### Changed
 - **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.

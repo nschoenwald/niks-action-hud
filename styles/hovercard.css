@@ -198,6 +198,11 @@ body.crlngn-ui.theme-light #nah-tooltip.theme-carolingian {
 	min-width: 0;
 }
 
+/* Specs with a longer second line (e.g. a reaction's trigger) span both columns, after the others. */
+#nah-tooltip .nah-tt-spec.nah-tt-spec-wide {
+	grid-column: 1 / -1;
+}
+
 #nah-tooltip .nah-tt-spec.nah-tt-spec-no-label,
 #nah-tooltip .nah-tt-spec:not(:has(.nah-tt-spec-label)) {
 	align-items: center;

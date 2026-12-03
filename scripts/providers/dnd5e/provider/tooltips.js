@@ -20,6 +20,20 @@ function ordinalOf(level) {
 }
 
 /**
+ * The activation condition ("Trigger" on the item sheet): the hovered activity's, else the item's, else the first
+ * activity that has one. Spell activities inherit the spell's condition unless they override it.
+ * @returns {string} "" when there is none
+ */
+function activationTrigger(item, activity, activities) {
+	const raw = activity
+		? activity.activation?.condition
+		: item.system?.activation?.condition || activities.find((a) => a.activation?.condition)?.activation?.condition;
+	// The SRD 5.1 spells phrase it for "1 reaction, which you take when…"; shown on its own, "When…" reads better.
+	const condition = String(raw ?? "").trim().replace(/^which you take\s+/i, "");
+	return condition ? condition.charAt(0).toUpperCase() + condition.slice(1) : "";
+}
+
+/**
  * Build rich tooltip data for an item or action in DnD5e 6.x.
  * @param {Actor} actor
  * @param {Item|Object} item
@@ -97,14 +111,22 @@ export async function buildTooltipData(actor, itemOrId) {
 	const range = _describeReach(item);
 	if (range) specs.push({ icon: "fas fa-ruler", label: dd("Range", "Range"), value: range });
 
+	const activities = _getActivities(item);
+
+	// The trigger of a reaction or the timing of a bonus action ("immediately after hitting a target…")
+	// goes under the activation, on a row of its own.
 	const actDisplay = activity?.labels?.activation || item.labels?.activation;
-	if (actDisplay) specs.push({ icon: "fas fa-clock", label: dd("Activation", "Activation"), value: actDisplay });
+	const trigger = activationTrigger(item, activity, activities);
+	if (actDisplay) {
+		specs.push({ icon: "fas fa-clock", label: dd("Activation", "Activation"), value: actDisplay, detail: trigger, wide: Boolean(trigger) });
+	} else if (trigger) {
+		specs.push({ icon: "fas fa-clock", label: game.i18n.localize("DND5E.Trigger"), value: trigger, wide: true });
+	}
 
 	// Concentration is part of the duration ("Concentration, up to 1 minute") rather than a badge.
 	const duration = _concentrationDurationLabel(item, activity) || _formatDuration(item, activity);
 	if (duration) specs.push({ icon: "fas fa-hourglass-half", label: dd("Duration", "Duration"), value: duration });
 
-	const activities = _getActivities(item);
 	const primaryAtk = activity?.type === "attack" ? activity : activities.find((a) => a.type === "attack");
 	const toHit = primaryAtk?.labels?.toHit || item.labels?.toHit;
 	if (toHit) specs.push({ icon: "fas fa-crosshairs", label: dd("ToHit", "To Hit"), value: toHit });
