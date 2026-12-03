@@ -198,7 +198,8 @@ body.crlngn-ui.theme-light #nah-tooltip.theme-carolingian {
 	min-width: 0;
 }
 
-/* Specs with a longer second line (e.g. a reaction's trigger) span both columns, after the others. */
+/* Specs with a longer second line (e.g. a reaction's trigger) span both columns, after the others;
+   so does a spec left alone in the last row. */
 #nah-tooltip .nah-tt-spec.nah-tt-spec-wide {
 	grid-column: 1 / -1;
 }

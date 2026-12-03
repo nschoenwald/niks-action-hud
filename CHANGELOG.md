@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.24.1] - 2026-12-03
+### Fixed
+- **Hover cards**: When the details block ends with a single entry on its own row (for example Duration on *Moonbeam*), that entry now uses the full width of the card instead of only the left half, so it wraps less.
+
 ## [14.24.0] - 2026-12-03
 ### Added
 - **Hover cards show triggers (D&D 5e)**: Reactions and timed bonus actions now show when you can use them under their activation, for example "When you are hit by an attack roll or targeted by the Magic Missile spell" for *Shield* or "Immediately after hitting a target with a Melee weapon or an Unarmed Strike" for the smite spells. The text is the trigger set on the item, the same one the item sheet and chat card show.

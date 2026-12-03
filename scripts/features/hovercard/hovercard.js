@@ -202,15 +202,20 @@ class HUDTooltipManager {
 
 		let specsHtml = "";
 		if (Array.isArray(data.specs) && data.specs.length > 0) {
+			// Wide specs go last on rows of their own; a normal spec left alone in the last two-column row
+			// (an odd count) spans the row too instead of leaving its right half empty.
+			const normal = data.specs.filter((s) => !s.wide);
+			const loneLast = normal.length % 2 === 1 ? normal.at(-1) : null;
 			specsHtml = `
 				<div class="nah-tt-specs">
-					${[...data.specs.filter((s) => !s.wide), ...data.specs.filter((s) => s.wide)].map((s) => {
+					${[...normal, ...data.specs.filter((s) => s.wide)].map((s) => {
+						const wide = s.wide || s === loneLast;
 						const hasLabel = Boolean(s.label && String(s.label).trim());
 						const label = hasLabel ? `<span class="nah-tt-spec-label">${Handlebars.escapeExpression(s.label)}</span>` : "";
 						const val = Handlebars.escapeExpression(s.value || "");
 						const detail = s.detail ? ` <span class="nah-tt-spec-detail">${Handlebars.escapeExpression(s.detail)}</span>` : "";
 						return `
-							<div class="nah-tt-spec ${!hasLabel ? 'nah-tt-spec-no-label' : ''} ${s.wide ? 'nah-tt-spec-wide' : ''}">
+							<div class="nah-tt-spec ${!hasLabel ? 'nah-tt-spec-no-label' : ''} ${wide ? 'nah-tt-spec-wide' : ''}">
 								${s.img ? `<img src="${Handlebars.escapeExpression(s.img)}" class="nah-tt-spec-img" alt="">` : `<i class="${s.icon || 'fas fa-info-circle'} nah-tt-spec-icon"></i>`}
 								<div class="nah-tt-spec-content">
 									${label}
