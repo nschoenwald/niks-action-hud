@@ -78,9 +78,8 @@ Translations into other languages by native speakers are welcome as an issue or 
 
 ## 📦 Installation
 
-In Foundry, go to **Add-on Modules → Install Module**, search for **"Nik's Action HUD"** and click **Install**.
+This module isn't in Foundry's package browser. To install it, open **Add-on Modules** on Foundry's setup screen, click **Install Module**, paste this URL into **Manifest URL** and click **Install**:
 
-Or paste this manifest URL:
 ```
 https://github.com/nschoenwald/niks-action-hud/releases/latest/download/module.json
 ```
