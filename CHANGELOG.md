@@ -2,6 +2,13 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.24.2] - 2026-12-21
+### Fixed
+- **Hover cards (D&D 5e)**: The saving throw now names the ability the target saves with. Spells like *Toll the Dead* showed "DC 15 Intelligence" (the caster's spellcasting ability) instead of "DC 15 Wisdom".
+
+### Changed
+- **Requirements**: Now requires Foundry VTT 14.371 and D&D 5e 6.1.2 or newer.
+
 ## [14.24.1] - 2026-12-03
 ### Fixed
 - **Hover cards**: When the details block ends with a single entry on its own row (for example Duration on *Moonbeam*), that entry now uses the full width of the card instead of only the left half, so it wraps less.

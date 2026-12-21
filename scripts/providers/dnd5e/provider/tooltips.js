@@ -20,6 +20,20 @@ function ordinalOf(level) {
 }
 
 /**
+ * "DC 15 Wisdom" for a save activity. dnd5e's own `labels.save` names the ability the DC is calculated from (the
+ * spellcasting ability for spells), not the one the target saves with, so the label is built from `save.ability`.
+ * @returns {string} "" when the activity has no DC
+ */
+function _saveLabel(activity) {
+	const dc = activity.save?.dc?.value;
+	if (!dc) return "";
+	const abilities = [...(activity.save?.ability ?? [])].map((key) => CONFIG.DND5E?.abilities?.[key]?.label ?? key);
+	if (!abilities.length) return activity.labels?.save || "";
+	const ability = game.i18n.getListFormatter({ type: "disjunction" }).format(abilities);
+	return game.i18n.format("DND5E.SaveDC", { dc, ability });
+}
+
+/**
  * The activation condition ("Trigger" on the item sheet): the hovered activity's, else the item's, else the first
  * activity that has one. Spell activities inherit the spell's condition unless they override it.
  * @returns {string} "" when there is none
@@ -144,8 +158,7 @@ export async function buildTooltipData(actor, itemOrId) {
 
 	const saveActivity = activity?.type === "save" ? activity : activities.find((a) => a.type === "save");
 	if (saveActivity) {
-		// dnd5e labels the save ("DC 15 Dexterity") once it has a DC
-		const saveText = saveActivity.labels?.save;
+		const saveText = _saveLabel(saveActivity);
 		if (saveText) {
 			tactical.push({ icon: "fas fa-shield-alt", label: dd("Save", "Save"), value: saveText, class: "save" });
 		}

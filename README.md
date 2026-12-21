@@ -1,7 +1,7 @@
 # Nik's Action HUD
 
-[![Foundry VTT](https://img.shields.io/badge/Foundry%20VTT-V14-orange.svg)](https://foundryvtt.com)
-[![DnD5e System](https://img.shields.io/badge/DnD5e-6.0.6%E2%80%936.1.x-blue.svg)](https://github.com/foundryvtt/dnd5e)
+[![Foundry VTT](https://img.shields.io/badge/Foundry%20VTT-14.371%2B-orange.svg)](https://foundryvtt.com)
+[![DnD5e System](https://img.shields.io/badge/DnD5e-6.1.2%E2%80%936.1.x-blue.svg)](https://github.com/foundryvtt/dnd5e)
 [![Shadowdark System](https://img.shields.io/badge/Shadowdark-4.0.6%E2%80%934.1.x-purple.svg)](https://github.com/Muttley/foundryvtt-shadowdark)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/nschoenwald/niks-action-hud?color=purple)](https://github.com/nschoenwald/niks-action-hud/releases/latest)
@@ -48,7 +48,7 @@ An on-screen action bar for **D&D 5e** and **Shadowdark** in **Foundry VTT v14**
 
 ## 🎲 Game Systems
 
-- **D&D 5e (6.0.6 to 6.1.x)**:
+- **D&D 5e (6.1.2 to 6.1.x)**:
   - Features are sorted by when you use them (Action, Bonus Action, Reaction…).
   - Monsters get a Legendary menu with their legendary, mythic and lair actions, followed by their legendary resistances, each group sorted alphabetically. These are not repeated in the Features or Attacks menus. Actions that cast a spell are listed once, under the action's name, with the spell's damage and range.
   - Spells are grouped by level: cantrips first (including Pact Magic cantrips), then Pact Magic, then levels 1 to 9, with spells from items last. Each level shows its spell slots as circles below its tab and next to its heading: filled for used slots, empty for unused ones (hover for the exact count). If the level tabs don't all fit, the tab column scrolls. An eye button in the Spells menu also shows spells you haven't prepared (off by default, remembered per player). Spells a monster casts through its Spellcasting feature are listed by level like regular spells.
@@ -84,7 +84,7 @@ This module isn't in Foundry's package browser. To install it, open **Add-on Mod
 https://github.com/nschoenwald/niks-action-hud/releases/latest/download/module.json
 ```
 
-Requires **Foundry VTT v14** with **D&D 5e 6.0.6** or later, up to 6.1.x, or **Shadowdark 4.0.6** or later, up to 4.1.x.
+Requires **Foundry VTT 14.371** or later (V14) with **D&D 5e 6.1.2** or later, up to 6.1.x, or **Shadowdark 4.0.6** or later, up to 4.1.x.
 
 ---
 
