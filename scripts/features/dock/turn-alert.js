@@ -3,6 +3,7 @@
  */
 
 import { MODULE_ID, DOM_IDS } from "../../core/ids.js";
+import { readOption } from "../../core/options.js";
 import { combatantMatches } from "../../core/combat-ownership.js";
 
 let pendingAlert = null;
@@ -72,15 +73,9 @@ export function triggerTurnAlertIfPending(root, headerModel) {
 	const isGM = Boolean(game.user?.isGM);
 	const isNpc = Boolean(pendingAlert.isNpc);
 
-	const visualEnabled = game.settings.settings?.has(`${MODULE_ID}.combatTurnAlert`)
-		? game.settings.get(MODULE_ID, "combatTurnAlert")
-		: true;
-	const soundEnabled = game.settings.settings?.has(`${MODULE_ID}.combatTurnSound`)
-		? game.settings.get(MODULE_ID, "combatTurnSound")
-		: false;
-	const npcEnabled = game.settings.settings?.has(`${MODULE_ID}.combatTurnNpc`)
-		? game.settings.get(MODULE_ID, "combatTurnNpc")
-		: false;
+	const visualEnabled = readOption("combatTurnAlert");
+	const soundEnabled = readOption("combatTurnSound");
+	const npcEnabled = readOption("combatTurnNpc");
 
 	// GM handling for NPCs: only alert if GM enabled combatTurnNpc
 	if (isGM && isNpc && !npcEnabled) {

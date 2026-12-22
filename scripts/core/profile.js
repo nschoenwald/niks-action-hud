@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./ids.js";
+import { REGISTERED_OPTIONS } from "./setting-schema.js";
 
 /**
  * Grouped persistence for the HUD profile.
@@ -7,8 +8,12 @@ import { MODULE_ID } from "./ids.js";
  *   { schemaVersion, look:{}, behavior:{}, providers:{}, layout:{}, meta:{}, extra:{} }
  * Runtime code works with a flat view ("flat profile") produced by flatten()
  * and converted back with nest() when saving.
+ *
+ * Options that are Foundry settings of their own (`registered` in setting-schema.js) are not part of the
+ * profile. Version 3 still held copies of them, which are ignored on read and dropped at the next save.
+ * Version 4 also stores a category label only when it was renamed (see category-labels.js).
  */
-const PROFILE_VERSION = 3;
+const PROFILE_VERSION = 4;
 
 /** [flat key, persisted path] */
 const FIELD_PATHS = Object.freeze([
@@ -16,29 +21,10 @@ const FIELD_PATHS = Object.freeze([
 	["fontFamily", "look.fontFamily"],
 	["portraitSource", "look.portraitSource"],
 	["buttonShape", "look.buttonShape"],
-	["hudOpacity", "look.hudOpacity"],
-	["tooltipScale", "look.tooltipScale"],
 	["hudEnabled", "behavior.enabled"],
 	["hideForGm", "behavior.hideForGm"],
-	["closeDrawerOnUse", "behavior.closeDrawerOnUse"],
-	["hideEmptyDrawers", "behavior.hideEmptyDrawers"],
-	["fadeWhenIdle", "behavior.idleFade"],
-	["drawerSide", "behavior.drawerSide"],
-	["favoritesLayout", "behavior.favoritesLayout"],
-	["minimizeButton", "behavior.minimizeButton"],
-	["scaleWithWindow", "behavior.scaleWithWindow"],
-	["combatTurnAlert", "behavior.combatTurnAlert"],
-	["combatTurnSound", "behavior.combatTurnSound"],
-	["combatTurnNpc", "behavior.combatTurnNpc"],
 	["hiddenActorTypes", "behavior.hiddenActorTypes"],
-	["autoFavoriteNpcActions", "behavior.autoPinNpcActions"],
-	["autoFavoriteNpcMax", "behavior.autoPinNpcMax"],
-	["autoFavoriteNpcAttacks", "behavior.autoPinNpcAttacks"],
 	["dnd5eGroupByActivation", "providers.dnd5e.groupByActivation"],
-	["dnd5eShowToolChecks", "providers.dnd5e.toolChecks"],
-	["dnd5eAbilityOrder", "providers.dnd5e.abilityOrder"],
-	["dnd5eShowUnpreparedRituals", "providers.dnd5e.unpreparedRituals"],
-	["dnd5eDamageTypeDisplay", "providers.dnd5e.damageDisplay"],
 	["dockPosition", "layout.dock"],
 	["layoutCategories", "layout.categories"],
 	["_seeded", "meta.seeded"],
@@ -58,10 +44,17 @@ const writePath = (obj, path, value) => {
 	node[keys.at(-1)] = value;
 };
 
-const KNOWN_FLAT = new Set(FIELD_PATHS.map(([key]) => key));
+/** Flat keys that never go to `extra`: the fields above, and options stored elsewhere. */
+const KNOWN_FLAT = new Set([...FIELD_PATHS.map(([key]) => key), ...REGISTERED_OPTIONS.map((spec) => spec.key)]);
+
+/**
+ * The dock position versions before 14.24.3 saved for every world without anyone choosing it. It counts as
+ * "not set", so the HUD places itself between the player list and the hotbar.
+ */
+export const isOldDefaultDock = (position) => position?.corner === "bottom-left" && position.x === 240 && position.y === 20;
 
 /** Convert a flat profile into the grouped persisted shape. */
-export function nest(flat) {
+function nest(flat) {
 	const normalized = flat ?? {};
 	const out = { schemaVersion: PROFILE_VERSION };
 	const extra = {};
@@ -71,7 +64,7 @@ export function nest(flat) {
 		extra[key] = value;
 	}
 	for (const [key, path] of FIELD_PATHS) {
-		if (normalized[key] !== undefined) writePath(out, path, foundry.utils.deepClone(normalized[key]));
+		if (normalized[key] !== undefined && normalized[key] !== null) writePath(out, path, foundry.utils.deepClone(normalized[key]));
 	}
 	if (Object.keys(extra).length) out.extra = foundry.utils.deepClone(extra);
 	return out;
@@ -87,6 +80,7 @@ function flatten(persisted) {
 	if (persisted?.extra && typeof persisted.extra === "object") {
 		Object.assign(flat, foundry.utils.deepClone(persisted.extra));
 	}
+	if (isOldDefaultDock(flat.dockPosition)) delete flat.dockPosition;
 	return flat;
 }
 
@@ -130,3 +124,17 @@ export async function saveProfile(flat) {
 	invalidateProfileCache();
 	return game.settings.set(MODULE_ID, "hudProfile", nest(flat));
 }
+
+/**
+ * Save what the settings panel edits. Everything it does not know about (first-run markers, values of
+ * other versions) is kept from the stored profile.
+ */
+export function saveConfig(config) {
+	return saveProfile({ ...getProfile(), ...config });
+}
+
+/** What a world without a saved profile starts with: every option falls back to its default. */
+export const emptyProfile = () => ({ schemaVersion: PROFILE_VERSION });
+
+/** Whether the stored profile was written by a version that stored it differently. */
+export const isProfileOutdated = () => Number(game.settings.get(MODULE_ID, "hudProfile")?.schemaVersion ?? PROFILE_VERSION) < PROFILE_VERSION;

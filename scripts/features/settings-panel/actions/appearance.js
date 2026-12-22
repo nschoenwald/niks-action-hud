@@ -2,7 +2,7 @@
  * Appearance tab actions: choosing a theme.
  */
 
-import { isThemeAvailable } from "../ui-constants.js";
+import { isThemeAvailable } from "../../../core/themes.js";
 import { refreshPreview } from "../live-preview.js";
 
 export function onSelectTheme(app, event, target) {

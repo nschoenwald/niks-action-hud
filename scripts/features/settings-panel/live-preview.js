@@ -4,7 +4,7 @@
  */
 
 import { readFormValues } from "./form-reader.js";
-import { isThemeAvailable, getDefaultTheme } from "./ui-constants.js";
+import { isThemeAvailable, getDefaultTheme } from "../../core/themes.js";
 import { fitRibbonLabels } from "../dock/models.js";
 
 export const refreshPreview = (app) => {

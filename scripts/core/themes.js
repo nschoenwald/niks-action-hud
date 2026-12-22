@@ -1,6 +1,6 @@
 
 /**
- * Theme registry and visual metadata for Nik's Action HUD.
+ * Themes and button shapes of the HUD, with the colors the settings panel shows them in.
  * Exclusively designed for Foundry V14.
  */
 export const THEMES = Object.freeze({
@@ -233,8 +233,6 @@ export function getDefaultTheme() {
 	if (game.system?.id === "shadowdark") return "shadowdark";
 	return isThemeAvailable("carolingian") ? "carolingian" : "arcanum";
 }
-
-export const DEFAULT_HIDDEN_ACTOR_TYPES = "encounter,group,vehicle";
 
 export const BUTTON_SHAPES = Object.freeze({
 	arcanum: {

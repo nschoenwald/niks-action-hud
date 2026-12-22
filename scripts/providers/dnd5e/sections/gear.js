@@ -4,6 +4,7 @@
 
 import { dd } from "../lib/text.js";
 import { createRow, segment } from "../../shared/row-model.js";
+import { safeRow } from "../../shared/safe-rows.js";
 import { emptyDrawer, withOverview } from "../../shared/drawer-model.js";
 
 /** Equipment the Armor pane takes: the system's armor types (light, medium, heavy, natural, shield) plus clothing. */
@@ -54,7 +55,7 @@ export function buildGear(actor) {
 	for (const item of actor.items) {
 		if (!isPhysical(item) || !isStocked(item)) continue;
 		const index = CATEGORIES.findIndex(([, , belongs]) => belongs(item));
-		groups[index].rows.push(gearRow(item));
+		groups[index].rows.push(safeRow(item, gearRow));
 	}
 	const overviewLabel = t("NAH.UI.AllGear", "") || t("NAH.UI.All", "") || "Everything";
 	return { title: "Gear", panes: withOverview(groups, overviewLabel) };

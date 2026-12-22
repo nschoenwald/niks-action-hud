@@ -105,12 +105,12 @@ export const resolveSafeTokenImage = (actor, token, preferTokenArt = false) => {
 /**
  * Handles image load errors (404 / broken paths) by stepping through graceful fallbacks.
  *
+ * The images to try next are on the element (`data-fallback-img`, then `data-fallback-icon`).
+ *
  * @param {HTMLImageElement} imgEl
- * @param {string} [primaryFallback]
- * @param {string} [secondaryFallback]
  */
-const handleImageError = (imgEl, primaryFallback, secondaryFallback) => {
-	if (!imgEl) return;
+export const handleImageError = (imgEl) => {
+	const { fallbackImg: primaryFallback, fallbackIcon: secondaryFallback } = imgEl.dataset;
 	const failedSrc = imgEl.getAttribute("src") || imgEl.src;
 	if (failedSrc && !failedSrc.startsWith("data:")) {
 		FAILED_IMAGE_URLS.add(failedSrc);
@@ -134,13 +134,7 @@ const handleImageError = (imgEl, primaryFallback, secondaryFallback) => {
 		return;
 	}
 
-	imgEl.onerror = null;
+	if (step >= 3) return;
 	imgEl.dataset.fallbackStep = "3";
 	imgEl.src = INLINE_FALLBACK_SVG;
 };
-
-// Expose globally for inline HTML onerror event handler invocation
-if (typeof window !== "undefined") {
-	if (!window.NikHUD) window.NikHUD = {};
-	window.NikHUD.handleImageError = handleImageError;
-}

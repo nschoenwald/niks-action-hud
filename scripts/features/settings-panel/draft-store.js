@@ -5,10 +5,15 @@
  */
 
 import { APPEARANCE_FIELDS, BEHAVIOR_FIELDS, loadHudConfig, exportHudConfig, normalizeDockPosition } from "./option-schema.js";
-import { readMirroredSettings } from "./settings-sync.js";
+import { readRegisteredOptions } from "./option-storage.js";
 
-/** A fresh copy of the active system's starter layout. */
-const starterLayout = () => foundry.utils.deepClone(window.NikHUD?.provider?.getStarterLayout?.() ?? []);
+/** A fresh copy of the active system's starter layout, without labels: each category keeps its section's own name. */
+const starterLayout = () => (window.NikHUD?.provider?.getStarterLayout?.() ?? []).map((entry) => ({ ...entry, label: "" }));
+
+/** A label typed exactly like the section's own name is no renaming; stored, it would stay in this user's language. */
+const withoutDefaultLabels = (categories) => categories.map((entry) => (
+	entry.label && entry.label === window.NikHUD?.provider?.sectionLabel?.(entry.sectionId) ? { ...entry, label: "" } : entry
+));
 
 const snapshotOf = (data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [key, JSON.stringify(value)]));
 
@@ -23,17 +28,17 @@ export class DraftStore {
 
 	get isSeeded() { return this.#seeded; }
 
-	/** Fill the draft from the saved profile, with the live value of any mirrored client setting. */
+	/** Fill the draft from the saved profile, with the stored value of every option that is a setting of its own. */
 	seed(profile) {
 		this.#replaceWith({});
 		loadHudConfig(this.#data, profile);
 		if (!this.#data.layoutCategories.length) this.#data.layoutCategories = starterLayout();
-		Object.assign(this.#data, readMirroredSettings());
+		Object.assign(this.#data, readRegisteredOptions());
 		this.#seeded = true;
 		this.#baseline = null;
 	}
 
-	/** Replace the draft with a stored or imported config (accepts older key names). */
+	/** Replace the draft with a config that was already checked (see import-config.js); missing values get their default. */
 	load(config) {
 		loadHudConfig(this.#data, config);
 		// An empty saved layout means "the system's starter layout" (see BaseProvider#listCategories).
@@ -50,7 +55,10 @@ export class DraftStore {
 	}
 
 	/** The clean profile-shaped object that gets saved. */
-	toProfile() { return exportHudConfig(this.#data); }
+	toProfile() {
+		const profile = exportHudConfig(this.#data);
+		return { ...profile, layoutCategories: withoutDefaultLabels(profile.layoutCategories) };
+	}
 
 	// ── Unsaved-change tracking ──
 

@@ -2,9 +2,7 @@
  * Footer actions: save the draft.
  */
 
-import { saveProfile } from "../../../core/profile.js";
-import { hud } from "../../../core/runtime.js";
-import { writeMirroredSettings } from "../settings-sync.js";
+import { storeConfig } from "../option-storage.js";
 import { pullForm } from "./shared.js";
 
 export async function onSave(app) {
@@ -12,15 +10,12 @@ export async function onSave(app) {
 	app.isSaving = true;
 	try {
 		pullForm(app);
-		const profile = app.draft.toProfile();
-
-		if (canConfigure) await saveProfile(profile);
-		// Client-level settings apply to everyone; profile-level ones only to users who may configure.
-		await writeMirroredSettings(profile, { profileLevel: canConfigure });
+		// Everyone may save their own settings; world-level ones only users who may configure.
+		await storeConfig(app.draft.toProfile(), { world: canConfigure });
 
 		const savedKey = canConfigure ? "NAH.Config.Saved" : "NAH.Config.SavedClientOnly";
 		ui.notifications.info(game.i18n.localize(savedKey));
-		if (hud.refresh) hud.refresh();
+		window.NikHUD.shell.refresh();
 		await app.close();
 	} catch (err) {
 		console.error("Nik's Action HUD | Error saving configuration:", err);

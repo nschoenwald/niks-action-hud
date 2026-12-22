@@ -6,6 +6,7 @@ import { text } from "../../../core/text.js";
 import { sd } from "../lib/text.js";
 import { parseRef } from "../../../core/action-ref.js";
 import { getAbilityDescription, getAbilityIcon } from "../lib/icons.js";
+import { safeFromUuidSync } from "../../base.js";
 
 const INITIATIVE_ICON = "icons/svg/clockwork.svg";
 
@@ -70,7 +71,7 @@ export function buildFavoriteEntry(actor, itemId) {
 	if (kind === "wand-spell") {
 		const [wandId, spellUuid] = args;
 		const wand = actor?.items?.get(wandId);
-		const spellDoc = spellUuid ? fromUuidSync(spellUuid) : null;
+		const spellDoc = safeFromUuidSync(spellUuid);
 		const spellName = spellDoc?.name || (spellUuid ? spellUuid.split(".").pop().replace(/-/g, " ") : "Spell");
 		return {
 			img: wand?.img || "icons/weapons/wands/wand-gem-violet.webp",
@@ -259,7 +260,7 @@ export function locateVirtualItem(actor, itemId) {
 	if (kind === "wand-spell") {
 		const [wandId, spellUuid] = args;
 		const wand = actor?.items?.get(wandId);
-		const spellDoc = spellUuid ? fromUuidSync(spellUuid) : null;
+		const spellDoc = safeFromUuidSync(spellUuid);
 		const spellName = spellDoc?.name || (spellUuid ? spellUuid.split(".").pop().replace(/-/g, " ") : "Spell");
 		return {
 			id: itemId,

@@ -29,6 +29,11 @@ export function createSectionRegistry(specs, builders, { decorate, fallback, req
 	return {
 		specs,
 
+		/** Translation key of a section's own name, by id or alias ("" when it has none). */
+		labelKeyOf(sectionId) {
+			return byKey.get(sectionId)?.ribbon?.labelKey ?? "";
+		},
+
 		/** Default ribbon categories for this system. */
 		starterLayout() {
 			return specs.filter((spec) => spec.ribbon).map((spec) => ({

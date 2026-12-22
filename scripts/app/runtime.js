@@ -5,12 +5,10 @@
  * The dock and drawer components render from the store; this module never touches their DOM.
  */
 
-import { ref } from "./action-ref.js";
-import { coalesceToFrame } from "./frame-coalesce.js";
-import { readProfile } from "./profile.js";
-import { MODULE_ID, DOM_IDS } from "./ids.js";
-import { hudStore } from "./store.js";
-import { DEFAULT_HIDDEN_ACTOR_TYPES } from "../features/settings-panel/ui-constants.js";
+import { coalesceToFrame } from "../core/frame-coalesce.js";
+import { readOption } from "../core/options.js";
+import { MODULE_ID, DOM_IDS } from "../core/ids.js";
+import { hudStore } from "../core/store.js";
 import * as Registry from "../features/registry/registry.js";
 import * as LayoutOps from "../features/layout/layout-ops.js";
 import * as Pins from "../features/pins/pins.js";
@@ -19,7 +17,6 @@ import * as HoverCard from "../features/hovercard/hovercard.js";
 import { categoryHasEntries } from "../features/registry/gating.js";
 import { mountDock, pushPreview, repaintDock } from "../features/dock/dock.js";
 import { mountDrawer, paintDrawer, refitDrawer } from "../features/drawer/drawer.js";
-import { readSetting } from "./setting-read.js";
 
 // ── Subject resolution ──────────────────────────────────
 
@@ -47,12 +44,12 @@ const tokenKey = (token) => token?.document?.id ?? token?.id ?? null;
 let hiddenByUser = false;
 
 /** Decide which token/actor the HUD should display for this user, or null for none. */
-function resolveSubject(profile) {
+function resolveSubject() {
 	if (hiddenByUser) return null;
 	if (game.settings.get(MODULE_ID, "disableHUD")) return null;
-	if (profile.hudEnabled === false || (profile.hideForGm && game.user.isGM)) return null;
+	if (!readOption("hudEnabled") || (readOption("hideForGm") && game.user.isGM)) return null;
 
-	const excluded = parseTypeList(profile.hiddenActorTypes !== undefined ? profile.hiddenActorTypes : DEFAULT_HIDDEN_ACTOR_TYPES);
+	const excluded = parseTypeList(readOption("hiddenActorTypes"));
 	const isEligible = (actor) => actor && !excluded.includes(actor.type?.toLowerCase());
 
 	const controlled = (canvas.tokens?.controlled || []).find((t) => isEligible(t.actor));
@@ -107,7 +104,7 @@ export const hud = {
 	/** Recompute the subject and ask every view to repaint. */
 	refresh() {
 		refreshedTurn = activeTurnKey();
-		const subject = resolveSubject(readProfile());
+		const subject = resolveSubject();
 		// A card about the same actor stays open; repaints that remove its row close it (see the views).
 		const before = hudStore.get();
 		if ((subject?.actor ?? null) !== before.actor || tokenKey(subject) !== tokenKey(before.token)) HoverCard.dismissHoverCard(true);
@@ -155,13 +152,7 @@ export const hud = {
 			return;
 		}
 
-		let hideEmpty = true;
-		try {
-			const value = readSetting("hideEmptyDrawers");
-			if (typeof value === "boolean") hideEmpty = value;
-		} catch (_e) { /* setting not registered yet: keep default */ }
-
-		if (hideEmpty && hud.currentActor && !hud.categoryHasEntries(categoryId)) {
+		if (readOption("hideEmptyDrawers") && hud.currentActor && !hud.categoryHasEntries(categoryId)) {
 			hud.closeDrawer();
 			return;
 		}
@@ -255,12 +246,13 @@ function registerDocumentHooks() {
 	const onItemChange = (item) => { if (isCurrent(item.parent || item.actor)) refresh(); };
 	Hooks.on("createItem", onItemChange);
 	Hooks.on("updateItem", onItemChange);
-	// Cleanup runs once, on the client of the user who deleted the document. An unlinked token's favorites
-	// live on its world actor and are shared by every copy; the copy that lost the item simply stops
+	// Cleaning up the favorites runs once, on the client of the user who deleted the item. An unlinked token's
+	// favorites live on its world actor and are shared by every copy; the copy that lost the item simply stops
 	// showing the pin (favorites are checked against the shown actor's items), so nothing is written.
 	Hooks.on("deleteItem", (item, _options, userId) => {
+		onItemChange(item);
 		const owner = item.parent || item.actor;
-		if (owner && !owner.isToken && userId === game.user.id) void Pins.removeFavorite(hud, item.id, owner);
+		if (owner && !owner.isToken && userId === game.user.id) void Pins.forgetFavorites(owner, [item.id]);
 	});
 
 	const onEffectChange = (effect) => {
@@ -272,9 +264,7 @@ function registerDocumentHooks() {
 
 	Hooks.on("deleteMacro", (macro, _options, userId) => {
 		if (userId !== game.user.id) return;
-		const ids = [macro?.id && ref.macro(macro.id), macro?.uuid && ref.macro(macro.uuid)].filter(Boolean);
-		for (const actor of game.actors ?? []) {
-			for (const id of ids) void Pins.removeFavorite(hud, id, actor);
-		}
+		const ids = [macro.id, macro.uuid].filter(Boolean);
+		for (const actor of game.actors ?? []) void Pins.forgetFavorites(actor, ids);
 	});
 }

@@ -1,15 +1,20 @@
-import { getProfile, saveProfile } from "./core/profile.js";
-import { ModuleSettingsRegistrar } from "./core/settings.js";
-import { hud } from "./core/runtime.js";
+import { hud } from "./app/runtime.js";
+import { registerSettings } from "./app/settings.js";
+import { registerRemoteActions } from "./app/remote-actions.js";
+import { prepareWorldProfile } from "./app/first-run.js";
 import { MODULE_ID, isSupportedSystem } from "./core/ids.js";
 import { resetStoredSettingsOnce } from "./core/settings-reset.js";
 import { registerAutoFavoriteNpcHook } from "./features/pins/auto-pin.js";
-import { isThemeAvailable, getDefaultTheme } from "./features/settings-panel/ui-constants.js";
 import { socket } from "./core/socket.js";
 import { combatantMatches, userOwnsCombatant } from "./core/combat-ownership.js";
 import { isLegendaryPlaceholderTurn, legendaryCombatantOf } from "./core/legendary-placeholders.js";
 import { onCombatTurnUpdate, clearTurnAlert } from "./features/dock/turn-alert.js";
 import { registerCanvasWorkflowHiding } from "./features/interaction/canvas-workflows.js";
+import { providerRegistry } from "./providers/registry.js";
+import { dnd5eDefinition } from "./providers/dnd5e/provider.js";
+import { shadowdarkDefinition } from "./providers/shadowdark/provider.js";
+
+const PROVIDERS = [dnd5eDefinition, shadowdarkDefinition];
 
 class NikHUD {
 	static shell = hud;
@@ -31,7 +36,11 @@ class NikHUD {
 	}
 
 	static initialize() {
-		ModuleSettingsRegistrar.initialize();
+		registerSettings();
+		hud.initialize();
+		registerRemoteActions();
+		for (const definition of PROVIDERS) providerRegistry.registerProvider(definition.id, definition);
+		NikHUD.provider = providerRegistry.instantiateProvider(game.system.id);
 	}
 
 	static refresh() {
@@ -188,44 +197,9 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", async function onReady() {
 	if (!isSupportedSystem()) return;
-	// Clear settings left by earlier versions before the first-run defaults below are applied.
+	// Clear settings left by earlier versions before the first-run defaults are applied.
 	await resetStoredSettingsOnce();
-	if (game.user.isGM) {
-		const currentConfig = getProfile();
-		const isFirstLoad = !currentConfig._seeded;
-		let updatedConfig = null;
-
-		if (isFirstLoad) {
-			const provider = window.NikHUD?.provider;
-			updatedConfig = { ...currentConfig };
-			const noLayout = !Array.isArray(currentConfig.layoutCategories) || currentConfig.layoutCategories.length === 0;
-			if (noLayout) {
-				updatedConfig.layoutCategories = provider?.getStarterLayout?.() ?? [];
-			}
-			if (game.system.id === "shadowdark") {
-				updatedConfig.theme = "shadowdark";
-				updatedConfig._sdThemeApplied = true;
-			} else if (isThemeAvailable("carolingian") && (!updatedConfig.theme || updatedConfig.theme === "arcanum" || !isThemeAvailable(updatedConfig.theme))) {
-				updatedConfig.theme = "carolingian";
-			} else if (!isThemeAvailable(updatedConfig.theme)) {
-				updatedConfig.theme = getDefaultTheme();
-			}
-			updatedConfig._seeded = true;
-			updatedConfig._carolThemeApplied = isThemeAvailable("carolingian");
-		} else if (game.system.id === "shadowdark" && !currentConfig._sdThemeApplied && (currentConfig.theme === "arcanum" || !isThemeAvailable(currentConfig.theme))) {
-			updatedConfig = { ...currentConfig, theme: "shadowdark", _sdThemeApplied: true };
-		} else if (isThemeAvailable("carolingian") && !currentConfig._carolThemeApplied && (currentConfig.theme === "arcanum" || !isThemeAvailable(currentConfig.theme))) {
-			// If Carolingian UI is newly available and world was on default theme, default to Carolingian on first load with crlngn-ui
-			updatedConfig = { ...currentConfig, theme: "carolingian", _carolThemeApplied: true };
-		} else if (!isThemeAvailable(currentConfig.theme)) {
-			// Migrate legacy/removed theme to current default
-			updatedConfig = { ...currentConfig, theme: getDefaultTheme() };
-		}
-
-		if (updatedConfig) {
-			await saveProfile( updatedConfig);
-		}
-	}
+	await prepareWorldProfile(NikHUD.provider);
 
 	const debouncedViewportRefresh = foundry.utils.debounce(() => {
 		if (NikHUD.isVisible) NikHUD.refresh();

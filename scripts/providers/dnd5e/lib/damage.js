@@ -2,7 +2,7 @@ import { _getPrimaryAttackActivity, _getPrimaryDamageActivity } from "./activiti
 import { _readLoadedAmmo } from "./ammo.js";
 import { _compactFormula, _simplifyRollFormula } from "./formatting.js";
 import { escapeHtml } from "../../../core/escape.js";
-import { readSetting } from "../../../core/setting-read.js";
+import { readOption } from "../../../core/options.js";
 
 /**
  * Check if a set, array, or string of damage types contains all valid damage types in CONFIG.DND5E.damageTypes.
@@ -66,7 +66,7 @@ const DAMAGE_TYPE_COLORS = Object.freeze({
  * @returns {"icons"|"both"|"text"}
  */
 function getDamageTypeDisplayMode() {
-	return readSetting("dnd5eDamageTypeDisplay") ?? "icons";
+	return readOption("dnd5eDamageTypeDisplay");
 }
 
 /** Localized label for a part that covers every damage type. */

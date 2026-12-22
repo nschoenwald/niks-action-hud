@@ -2,6 +2,27 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.24.3] - 2026-12-22
+### Fixed
+- **Deleted items**: An item that is deleted now disappears from the open menu and the favorites right away, for everyone.
+- **Broken items**: One item with faulty data no longer keeps the whole HUD from updating. It is listed with just its name, and everything else works as usual.
+- **Theme**: The theme you picked no longer switches back to the system's default theme after saving and reloading (Shadowdark, or with Carolingian UI).
+- **Font**: Going back to the theme's own font now works right away.
+- **HUD position**: Until someone moves the HUD, it now really finds its own place next to Foundry's interface. If you never moved it, it may sit somewhere else than before.
+- **Menu names**: Menu buttons that were never renamed now show in each player's own language, instead of the language of the GM who first opened the world.
+- **Search**: Letters and spaces typed while the HUD updates are no longer lost, and the results keep their scroll position.
+- **Keyboard**: The arrow keys, <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Esc</kbd> in the favorites picker and the ammunition list no longer also move tokens, pause the game or open Foundry's menu.
+- **Portrait**: A portrait that can't be loaded is replaced by the default image again.
+- **Unidentified items (D&D 5e)**: Hover cards no longer show players the true description, properties or charges of an item they haven't identified.
+- **Weapons (Shadowdark)**: Attack bonus and damage now match what the system rolls, including bonuses from talents and magic weapons. Strength and Dexterity are no longer added to the damage shown.
+- **Shadowdark**: Coins add up correctly (copper included), potions and items with a quantity of 0 show 0 instead of 1, and a favorite of a wand's spell disappears when the wand no longer holds that spell.
+- **Hover card hints (Shadowdark)**: Entries that open an item's sheet now say so. Clicking armor or a shield puts it on or takes it off, as its card already said.
+- **Icon picker**: Emoji now have English names. The previous search words still work.
+
+### Changed
+- **Importing settings**: Files are now checked before they are imported. A file that isn't an Action HUD configuration is refused, and values that can't be used are corrected or left out, with a message that names them.
+- **Foundry 14**: The portrait's right-click menu no longer causes a deprecation warning.
+
 ## [14.24.2] - 2026-12-21
 ### Fixed
 - **Hover cards (D&D 5e)**: The saving throw now names the ability the target saves with. Spells like *Toll the Dead* showed "DC 15 Intelligence" (the caster's spellcasting ability) instead of "DC 15 Wisdom".

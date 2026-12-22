@@ -5,6 +5,7 @@
 
 import { singlePane } from "../../shared/drawer-model.js";
 import { createRow, segment } from "../../shared/row-model.js";
+import { safeRows } from "../../shared/safe-rows.js";
 import { _describeActivation } from "../lib/activation.js";
 import { _getPrimaryAttackActivity } from "../lib/activities.js";
 import { _readAmmoState } from "../lib/ammo.js";
@@ -47,6 +48,6 @@ function attackRow(weapon, actor) {
 
 /** Drawer payload for the attacks section. */
 export function buildAttacks(actor) {
-	const rows = actor?.items ? actor.items.filter(isEquippedWeapon).map((weapon) => attackRow(weapon, actor)) : [];
+	const rows = actor?.items ? safeRows(actor.items.filter(isEquippedWeapon), (weapon) => attackRow(weapon, actor)) : [];
 	return singlePane("ATTACKS", rows);
 }

@@ -4,6 +4,7 @@
 
 import { dd } from "../lib/text.js";
 import { createRow, segment, usesBadge } from "../../shared/row-model.js";
+import { safeRow } from "../../shared/safe-rows.js";
 import { emptyDrawer, heading, withOverview } from "../../shared/drawer-model.js";
 import { _describeActivation } from "../lib/activation.js";
 import { _hasItemUses, _activityHasUses } from "../lib/activities.js";
@@ -12,7 +13,7 @@ import { _formatDuration, _getDurationLabel } from "../lib/duration.js";
 import { _describeReach, _shouldShowReach } from "../lib/range.js";
 import { _resolveFeatureUses } from "../lib/uses.js";
 import { drawerToggle, isDrawerToggleOn } from "../../../core/drawer-toggles.js";
-import { readSetting } from "../../../core/setting-read.js";
+import { readOption } from "../../../core/options.js";
 import { collatorFor } from "../../../core/text.js";
 
 const t = (key, fallback) => game.i18n?.localize?.(key) || fallback;
@@ -68,7 +69,7 @@ function isUnpreparedSpell(spell) {
 	return !(spell.system.prepared > 0);
 }
 
-const showsUnpreparedRituals = () => Boolean(readSetting("dnd5eShowUnpreparedRituals"));
+const showsUnpreparedRituals = () => readOption("dnd5eShowUnpreparedRituals");
 
 /** Wizards (classes are keyed by identifier) and Ritual Adepts can cast rituals from their spellbook without preparing them. */
 function isWizardActor(actor) {
@@ -267,7 +268,7 @@ export function buildSpells(actor) {
 	const listing = { showUnprepared, wizardRituals: showsUnpreparedRituals() && isWizardActor(actor) };
 	const groupsById = new Map(groups.map((group) => [group.id, group]));
 	for (const spell of spells) {
-		const built = spellRow(spell, actor, hasPact, listing);
+		const built = safeRow(spell, () => spellRow(spell, actor, hasPact, listing), (row) => ({ row, groupId: String(spell.system?.level ?? 0) }));
 		if (!built) continue;
 		let group = groupsById.get(built.groupId);
 		if (!group) {

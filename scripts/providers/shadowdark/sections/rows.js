@@ -1,12 +1,12 @@
 /**
- * Row builders shared by the Shadowdark drawer sections and by custom-menu entries, so an item looks
- * the same wherever it is listed.
+ * Row builders shared by the Shadowdark drawer sections, so an item looks the same wherever it is listed.
  */
 
 import { sd } from "../lib/text.js";
 import { ref } from "../../../core/action-ref.js";
 import { createRow, segment } from "../../shared/row-model.js";
-import { formatWeaponDamage, formatRange, formatDuration } from "../lib/formatting.js";
+import { weaponNumbers } from "../lib/attack.js";
+import { formatRange, formatDuration } from "../lib/formatting.js";
 import { getLightSourceInfo } from "../lib/light.js";
 
 const signed = (value) => (value >= 0 ? `+${value}` : `${value}`);
@@ -20,27 +20,19 @@ const equipCommand = (item, { weapon = false } = {}) => {
 	});
 };
 
-/** Attack modifier from the actor's abilities (finesse takes the better of STR/DEX, ranged uses DEX). */
-function attackBonus(weapon, actor) {
-	if (!actor?.system?.abilities) return "";
-	const str = Number(actor.system.abilities.str?.mod ?? 0);
-	const dex = Number(actor.system.abilities.dex?.mod ?? 0);
-	const isRanged = weapon.system.type === "ranged" || weapon.system.range === "far";
-	return signed(weapon.system.isFinesse ? Math.max(str, dex) : (isRanged ? dex : str));
-}
-
 export function npcAttackRow(attack, actor) {
 	// NPCs can also carry ordinary weapons. "NPC Attack" keeps its full damage formula in damage.value;
 	// "NPC Special Attack" has no damage.
 	const sys = attack.system;
 	const ranges = sys.isWeapon ? formatRange(sys.range) : sys.ranges.map((r) => formatRange(r)).filter(Boolean).join(", ");
-	const bonusText = sys.isWeapon ? attackBonus(attack, actor) : signed(Number(sys.bonuses.attackBonus) || 0);
-	const damage = sys.isWeapon ? formatWeaponDamage(attack, actor) : (sys.damage?.value || "");
+	const { bonus, damage } = sys.isWeapon
+		? weaponNumbers(attack, actor)
+		: { bonus: signed(Number(sys.bonuses.attackBonus) || 0), damage: sys.damage?.value || "" };
 	return createRow({
 		id: attack.id,
 		name: attack.name,
 		icon: attack.img || "icons/skills/melee/weapons-crossed-swords-yellow.webp",
-		modifier: bonusText,
+		modifier: bonus,
 		segments: damage ? [segment.label(damage)] : [],
 		description: ranges || (attack.type === "NPC Special Attack" ? "Special" : "Attack"),
 		type: attack.type || "NPC Attack",
@@ -49,8 +41,7 @@ export function npcAttackRow(attack, actor) {
 
 export function weaponRow(weapon, actor) {
 	const equipped = Boolean(weapon.system.equipped);
-	const damage = formatWeaponDamage(weapon, actor);
-	const bonus = attackBonus(weapon, actor);
+	const { bonus, damage } = weaponNumbers(weapon, actor);
 
 	let ammoNotice = "";
 	if (weapon.usesAmmunition) {
@@ -133,7 +124,7 @@ export function potionRow(potion) {
 		name: potion.name,
 		icon: potion.img || "icons/consumables/potions/bottle-corked-red.webp",
 		segments: [
-			segment.stat(`x${Number(potion.system?.quantity || 1)}`),
+			segment.stat(`x${Number(potion.system?.quantity ?? 1)}`),
 			segment.command(ref.drinkPotion(potion.id), sd("Drink", "Drink"), { variant: "drink", title: sd("DrinkPotion", "Drink Potion") }),
 		],
 		description: sd("DrinkPotion", "Drink Potion"),
@@ -152,8 +143,8 @@ export function equippedRow(item) {
 }
 
 export function carriedRow(item) {
-	const quantity = Number(item.system?.quantity || 1);
-	const quantityText = quantity > 1 ? `x${quantity}` : "";
+	const quantity = Number(item.system?.quantity ?? 1);
+	const quantityText = quantity !== 1 ? `x${quantity}` : "";
 	const canEquip = Boolean(item.system.canBeEquipped);
 	const segments = canEquip
 		? [...(quantityText ? [segment.stat(quantityText, "quiet")] : []), equipCommand(item)]

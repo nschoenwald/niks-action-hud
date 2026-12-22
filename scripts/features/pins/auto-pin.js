@@ -1,5 +1,4 @@
-import { readProfile } from "../../core/profile.js";
-import { readSetting } from "../../core/setting-read.js";
+import { readOption } from "../../core/options.js";
 import { MODULE_ID } from "../../core/ids.js";
 import { favoritesHolder, liveFavorites, writeFavorites } from "./pins.js";
 
@@ -8,12 +7,6 @@ import { favoritesHolder, liveFavorites, writeFavorites } from "./pins.js";
  * qualifying actions. What qualifies (and in which order) comes from the provider's `autoPin`
  * rules; settings, the single-client check and saving the flags are the same for every system.
  */
-
-/** A world option's current value: the registered setting, else the profile, else `fallback`. */
-function readOption(key, fallback) {
-	if (game.settings?.settings?.has(`${MODULE_ID}.${key}`)) return readSetting(key);
-	return readProfile()?.[key] ?? fallback;
-}
 
 /** Favorite holders (see pins.js) whose auto-favorites are being saved right now. */
 const claimed = new Set();
@@ -28,7 +21,7 @@ const isPinnable = (item) => Boolean(item) && item.pinnable !== false && item.fl
 async function autoFavoriteNpcToken(tokenDoc, userId = game.user.id) {
 	const rules = window.NikHUD?.provider?.autoPinRules?.();
 	if (!rules) return;
-	if (readOption("autoFavoriteNpcActions", true) === false) return;
+	if (!readOption("autoFavoriteNpcActions")) return;
 
 	// Single client authority check: active GM or triggering user if no active GM
 	const shouldHandle = game.users?.activeGM
@@ -51,11 +44,11 @@ async function autoFavoriteNpcToken(tokenDoc, userId = game.user.id) {
 	if (qualifyingItems.length === 0) return;
 
 	// Configurable max limit (default 6)
-	const maxLimit = Math.max(1, Number(readOption("autoFavoriteNpcMax", 6)) || 6);
+	const maxLimit = Math.max(1, Number(readOption("autoFavoriteNpcMax")) || 6);
 
 	// Beyond the limit nothing is favorited, unless attacks are always favorited: then only those are.
 	if (qualifyingItems.length > maxLimit) {
-		if (readOption("autoFavoriteNpcAttacks", true) === false) return;
+		if (!readOption("autoFavoriteNpcAttacks")) return;
 		qualifyingItems = qualifyingItems.filter((item) => rules.isAttack(item));
 		if (qualifyingItems.length === 0) return;
 	}

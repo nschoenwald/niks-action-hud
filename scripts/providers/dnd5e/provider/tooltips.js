@@ -47,6 +47,23 @@ function activationTrigger(item, activity, activities) {
 	return condition ? condition.charAt(0).toUpperCase() + condition.slice(1) : "";
 }
 
+/** Hover card of an item the player has not identified yet: nothing that gives away what it really is. */
+function unidentifiedCard(item) {
+	const quantity = item.system.quantity;
+	return {
+		title: item.name || dd("ActionFallback", "Action"),
+		subtitle: game.i18n.localize("DND5E.Unidentified.Title"),
+		icon: item.img || "icons/svg/item-bag.svg",
+		item,
+		badges: quantity > 1 ? [{ label: `x${quantity}`, className: "prepared" }] : [],
+		specs: [],
+		tactical: [],
+		properties: [],
+		description: item.system.unidentified?.description || "",
+		footer: text("NAH.Tooltips.Card.UseFooter", "Left-Click to Use"),
+	};
+}
+
 /**
  * Build rich tooltip data for an item or action in DnD5e 6.x.
  * @param {Actor} actor
@@ -71,6 +88,9 @@ export async function buildTooltipData(actor, itemOrId) {
 	}
 
 	if (!item) return null;
+
+	// Players see of an unidentified item only what dnd5e shows them: its cover name and description.
+	if (item.system?.identified === false && !game.user.isGM) return unidentifiedCard(item);
 
 	const name = activity?.name || item.name || dd("ActionFallback", "Action");
 	const img = activity?.img || item.img || "icons/svg/item-bag.svg";

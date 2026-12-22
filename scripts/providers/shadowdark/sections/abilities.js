@@ -6,6 +6,7 @@ import { sd } from "../lib/text.js";
 import { createRow, segment } from "../../shared/row-model.js";
 import { classAbilityRow } from "./rows.js";
 import { pane } from "../../shared/drawer-model.js";
+import { safeRows } from "../../shared/safe-rows.js";
 import { collatorFor } from "../../../core/text.js";
 
 const labelSegments = (text) => (text ? [segment.label(text)] : []);
@@ -38,11 +39,11 @@ function boonRow(boon) {
 /** Drawer payload for the abilities section. */
 export function buildAbilities(actor, menuData) {
 	const groups = actor.type === "NPC"
-		? [["features", "Features", actor.items.filter((i) => i.type === "NPC Feature").sort((a, b) => collatorFor().compare(a.name, b.name)).map(npcFeatureRow)]]
+		? [["features", "Features", safeRows(actor.items.filter((i) => i.type === "NPC Feature").sort((a, b) => collatorFor().compare(a.name, b.name)), npcFeatureRow)]]
 		: [
-			["class_abilities", "Class Abilities", actor.items.filter((i) => i.type === "Class Ability").map(classAbilityRow)],
-			["talents", "Talents", actor.items.filter((i) => i.type === "Talent").map(talentRow)],
-			["boons", "Boons", actor.items.filter((i) => i.type === "Boon").map(boonRow)],
+			["class_abilities", "Class Abilities", safeRows(actor.items.filter((i) => i.type === "Class Ability"), classAbilityRow)],
+			["talents", "Talents", safeRows(actor.items.filter((i) => i.type === "Talent"), talentRow)],
+			["boons", "Boons", safeRows(actor.items.filter((i) => i.type === "Boon"), boonRow)],
 		];
 	// NPC features always get their pane (even when empty); character groups only when present.
 	const present = actor.type === "NPC" ? groups : groups.filter(([, , rows]) => rows.length);

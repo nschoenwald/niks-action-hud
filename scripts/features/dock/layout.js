@@ -1,61 +1,40 @@
 /** Where the dock sits (corner position, zoom) and which side the drawer and rail use. */
 
+import { activeTheme, readOption } from "../../core/options.js";
 import { readProfile } from "../../core/profile.js";
-import { MODULE_ID } from "../../core/ids.js";
 import { defaultDockPosition, chooseDrawerSide, cornerEdges, readDockPosition } from "./geometry.js";
-import { isThemeAvailable, getDefaultTheme } from "../settings-panel/ui-constants.js";
 import { REFERENCE_AREA, WINDOW_FACTOR_RANGE, DRAWER_EDGE_CLEARANCE, DRAWER_WIDTH, VIEWPORT_MARGIN_PX, MIN_FIT_ZOOM } from "./constants.js";
 import { readSetting } from "../../core/setting-read.js";
 
 // ── Layout (position, scale, theme) ─────────────────────
 
-/** The player's HUD opacity in percent (30-100). */
-function readHudOpacity(profile) {
-	const stored = game.settings.settings?.has(`${MODULE_ID}.hudOpacity`)
-		? readSetting("hudOpacity")
-		: profile.hudOpacity;
-	const value = Number(stored);
-	return Number.isFinite(value) ? Math.min(100, Math.max(30, value)) : 100;
-}
-
-/** The player's tooltip font size scale in percent (75-150). */
-function readTooltipScale(profile) {
-	const stored = game.settings.settings?.has(`${MODULE_ID}.tooltipScale`)
-		? readSetting("tooltipScale")
-		: profile.tooltipScale;
-	const value = Number(stored);
-	return Number.isFinite(value) ? Math.min(150, Math.max(75, value)) : 100;
+/** A percent option kept within `min` and `max`. */
+function readPercent(key, min, max) {
+	const value = Number(readOption(key));
+	return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : 100;
 }
 
 /** Where the dock sits, how large it is and which theme it wears. */
-export function computeLayout(profile) {
+export function computeLayout() {
 	const placement = readSetting("hudPlacement") || {};
-	const stored = placement.dockPosition ?? profile.dockPosition;
+	const stored = placement.dockPosition ?? readProfile().dockPosition;
 	const fallback = defaultDockPosition();
 
-	const themeId = isThemeAvailable(profile.theme) ? profile.theme : getDefaultTheme();
-	const fadeSetting = game.settings.settings?.has(`${MODULE_ID}.fadeWhenIdle`) ? readSetting("fadeWhenIdle") : profile.fadeWhenIdle;
-	const minimizeButton = Boolean(game.settings.settings?.has(`${MODULE_ID}.minimizeButton`) ? readSetting("minimizeButton") : profile.minimizeButton);
+	const minimizeButton = readOption("minimizeButton");
 
 	return {
 		position: stored ? readDockPosition(stored, fallback) : fallback,
 		zoom: dockZoom(placement.hudScale || 1),
-		theme: themeId,
-		fadeWhenIdle: fadeSetting ?? true,
+		theme: activeTheme(),
+		fadeWhenIdle: readOption("fadeWhenIdle"),
 		minimizeButton,
 		// Without the button there is no way back, so the saved state only applies while it is shown.
 		minimized: minimizeButton && Boolean(placement.minimized),
-		font: profile.fontFamily || "",
-		buttonShape: profile.buttonShape || "",
-		hudOpacity: readHudOpacity(profile),
-		tooltipScale: readTooltipScale(profile),
+		font: readOption("fontFamily"),
+		buttonShape: readOption("buttonShape"),
+		hudOpacity: readPercent("hudOpacity", 30, 100),
+		tooltipScale: readPercent("tooltipScale", 75, 150),
 	};
-}
-
-/** Whether the dock grows and shrinks with the window (client setting, on by default). */
-function scalesWithWindow() {
-	if (!game.settings.settings?.has(`${MODULE_ID}.scaleWithWindow`)) return readProfile().scaleWithWindow ?? true;
-	return readSetting("scaleWithWindow") !== false;
 }
 
 /**
@@ -64,7 +43,7 @@ function scalesWithWindow() {
  * player turned "Scale with window size" off.
  */
 function windowFactor() {
-	if (!scalesWithWindow()) return 1;
+	if (!readOption("scaleWithWindow")) return 1;
 	const [low, high] = WINDOW_FACTOR_RANGE;
 	const factor = Math.sqrt((window.innerWidth * window.innerHeight) / REFERENCE_AREA);
 	return Math.min(high, Math.max(low, factor));
@@ -154,12 +133,9 @@ export function inwardSideFor(root) {
 
 /** Which side of the dock the drawer opens on, from the configured preference and the dock's on-screen position. */
 export function resolveDrawerSide(root) {
-	const preference = game.settings.settings.has(`${MODULE_ID}.drawerSide`)
-		? readSetting("drawerSide")
-		: readProfile().drawerSide;
 	const rect = root.getBoundingClientRect();
 	return chooseDrawerSide({
-		forced: preference || "auto",
+		forced: readOption("drawerSide"),
 		preferred: inwardSideFor(root),
 		roomLeft: rect.left,
 		roomRight: window.innerWidth - rect.right,

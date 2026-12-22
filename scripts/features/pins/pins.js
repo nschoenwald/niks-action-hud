@@ -10,13 +10,16 @@ import { placePin } from "./ordering.js";
 
 /**
  * Whether a stored favorite id still means something for this actor: a system action the current
- * provider handles, an owned item, or a document uuid. Anything else (ids written by older
+ * provider handles (and whose source still exists, when its handler can tell), an owned item, or a document uuid. Anything else (ids written by older
  * versions, items that no longer exist) is dropped on read and disappears at the next write.
  */
 function isLiveFavorite(actor, id) {
 	if (typeof id !== "string" || !id) return false;
-	const { kind } = parseRef(id);
-	if (kind !== "item") return Boolean(window.NikHUD?.provider?.def?.handlers?.[kind]);
+	const { kind, args } = parseRef(id);
+	if (kind !== "item") {
+		const handler = window.NikHUD?.provider?.def?.handlers?.[kind];
+		return Boolean(handler) && (handler.exists?.({ actor, args }) ?? true);
+	}
 	return Boolean(actor.items?.get(documentIdOf(id) ?? "")) || id.includes(".");
 }
 
@@ -117,6 +120,21 @@ export async function removeFavorite(shell, itemId, actor = null) {
 
 	await writeFavorites(targetActor, existing.filter((id) => id !== itemId));
 	if (shell?.currentActor?.id === targetActor.id) shell.requestRefresh();
+}
+
+/**
+ * Drop the stored favorites of deleted documents: pins of the document itself and of anything it provided
+ * (its activities, the spells of a wand). Works on the raw list, since a pin whose item is gone already no
+ * longer counts as a favorite.
+ * @param {Actor} actor
+ * @param {string[]} documentIds  Ids (or uuids) of the deleted documents.
+ */
+export async function forgetFavorites(actor, documentIds) {
+	if (!mayEdit(actor)) return;
+	const stored = getActorFlag(actor, FLAGS.FAVORITES);
+	if (!Array.isArray(stored)) return;
+	const kept = stored.filter((id) => ![documentIdOf(id), parseRef(id).args[0]].some((source) => documentIds.includes(source)));
+	if (kept.length !== stored.length) await actor.setFlag(MODULE_ID, FLAGS.FAVORITES, kept);
 }
 
 /**

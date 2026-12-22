@@ -395,6 +395,11 @@
 	position: relative;
 }
 
+/* A row that only informs (the coin purse): nothing to click, so it doesn't react to the pointer. */
+.nah-action-card.is-info {
+	pointer-events: none;
+}
+
 .nah-action-card.is-favorite::before {
 	content: "";
 	position: absolute;

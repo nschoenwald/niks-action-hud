@@ -3,27 +3,22 @@
  * It renders from `store.drawer` and handles every interaction that happens inside the panel.
  */
 
-import { escapeHtml } from "../../core/escape.js";
 import { drawerNavFor } from "../../core/drawer-nav.js";
-import { isHeading } from "../../providers/shared/drawer-model.js";
 import { ref, parseRef } from "../../core/action-ref.js";
 import { readProfile } from "../../core/profile.js";
 import { MODULE_ID, DOM_IDS } from "../../core/ids.js";
 import { scrollMemory } from "./scroll-memory.js";
 import { setThemeClass } from "../../core/theme-class.js";
 import { hudStore } from "../../core/store.js";
-import { iconMarkup } from "../../core/icon-source.js";
-import { isThemeAvailable, getDefaultTheme } from "../settings-panel/ui-constants.js";
+import { activeTheme, readOption } from "../../core/options.js";
 import { ensureDockRoot } from "../dock/dock.js";
 import { resolveDrawerSide } from "../dock/layout.js";
-import { applyDrawerFilter } from "./search.js";
-import { renderSegments, renderUses } from "./segments.js";
+import { applyDrawerFilter, recordQuery } from "./search.js";
+import { renderRows, slotPipsMarkup } from "./rows.js";
 import { setDrawerToggle } from "../../core/drawer-toggles.js";
-import { readSetting } from "../../core/setting-read.js";
 import { dismissDetachedHoverCard } from "../hovercard/hovercard.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
-const loc = (key, fallback = "") => game.i18n?.localize?.(`NAH.${key}`) || fallback;
 
 const SEARCH_DEBOUNCE_MS = 150;
 const EDGE_CLEARANCE = 20;
@@ -49,144 +44,6 @@ const paneLinks = (drawer, current) => (drawer.panes?.length > 1
 		isActive: candidate === current,
 	}))
 	: []);
-
-// ── Slot pips ───────────────────────────────────────────
-
-/** Above this many slots the pips give way to a "value/max" count. */
-const MAX_PIPS = 8;
-
-/**
- * Pips for a slot pool `{ value, max, title }` (spell slots); empty without one. Expended slots are
- * filled, unused ones empty, like ticking off boxes on a paper sheet.
- */
-function slotPipsMarkup(slots) {
-	const max = Math.max(0, Math.trunc(Number(slots?.max) || 0));
-	if (!max) return "";
-	const value = Math.max(0, Math.trunc(Number(slots.value) || 0));
-	const title = escapeHtml(slots.title || `${value}/${max}`);
-	// Slots above the maximum (temporary ones) get empty pips of their own.
-	const total = Math.max(value, max);
-	const expended = Math.max(0, max - value);
-	const inner = total > MAX_PIPS
-		? `<span class="nah-slot-count">${value}/${max}</span>`
-		: Array.from({ length: total }, (_, i) => `<span class="nah-slot-pip${i < expended ? " is-filled" : ""}"></span>`).join("");
-	return `<span class="nah-slot-pips" role="img" title="${title}" aria-label="${title}">${inner}</span>`;
-}
-
-// ── Row rendering ───────────────────────────────────────
-
-/** A muted placeholder row ("Empty", "No matching actions found."), shared with the search. */
-export const emptyNoteMarkup = (text) =>
-	`<div class="nah-row-entry nah-row-empty"><div class="nah-row-body">${escapeHtml(text)}</div></div>`;
-
-
-function headingMarkup(item) {
-	const icon = iconMarkup(item.icon, {
-		iconStyle: "margin-right: 6px; font-size: 0.9em; opacity: 0.85;",
-		imageStyle: "width: 16px; height: 16px; margin-right: 6px; object-fit: contain; vertical-align: middle;",
-	});
-	return `<div class="nah-group-heading">${icon}<span>${escapeHtml(item.heading)}</span>${slotPipsMarkup(item.slots)}</div>`;
-}
-
-/** Attributes that identify a row. */
-const rowDataAttrs = (item) => `data-action="use-item" data-item-id="${escapeHtml(item.id)}"`;
-
-function pinButtonMarkup(item, isPinned) {
-	if (item.pinnable === false) return "";
-	const title = isPinned ? loc("Tooltips.RemoveFavorite", "Remove favorite") : loc("Tooltips.AddFavorite", "Add favorite");
-	return `
-		<button type="button" class="nah-pin-toggle${isPinned ? " active" : ""}"
-				data-action="toggle-favorite"
-				data-item-id="${escapeHtml(item.id)}"
-				title="${escapeHtml(title)}">
-			<i class="${isPinned ? "fas" : "far"} fa-star"></i>
-		</button>`;
-}
-
-/** Sub-line content of a row, drawn from its typed segments. */
-const costMarkup = (item) => (item.segments?.length ? renderSegments(item.segments, { muted: item.subtleInfo }) : "");
-
-const PROFICIENCY_ICONS = Object.freeze({
-	0: "far fa-circle",
-	0.5: "fas fa-circle-half-stroke",
-	1: "fas fa-circle-check",
-	2: "fas fa-check-double",
-});
-const PROFICIENCY_CLASSES = Object.freeze({ 0: "none", 0.5: "half-prof", 1: "proficient", 2: "expertise" });
-
-/** Proficiency indicator for saves, skills and tools; empty when the row carries no proficiency data. */
-function proficiencyMarkup(item) {
-	const icon = PROFICIENCY_ICONS[item.proficiency];
-	if (!icon) return "";
-	const label = escapeHtml(item.proficiencyLabel || "");
-	return `<span class="nah-roll-prof ${PROFICIENCY_CLASSES[item.proficiency]}" title="${label}" aria-label="${label}"><i class="${icon}" aria-hidden="true"></i></span>`;
-}
-
-/** "A" / "D" badge when the actor has advantage / disadvantage on this roll. */
-function rollModeMarkup(item) {
-	if (!item.rollMode) return "";
-	const label = escapeHtml(item.rollModeLabel || "");
-	const [cls, letter] = item.rollMode > 0 ? ["advantage", "A"] : ["disadvantage", "D"];
-	return `<span class="nah-roll-mode ${cls}" title="${label}" aria-label="${label}">${letter}</span>`;
-}
-
-/** One entry row. Three layouts: ability-style roll, passive feature, and the standard two-line card. */
-function rowMarkup(item, pinnedIds) {
-	const isPinned = pinnedIds.has(item.id) && item.pinnable !== false;
-	const pin = pinButtonMarkup(item, isPinned);
-	const icon = iconMarkup(item.icon || "icons/svg/item-bag.svg", {
-		imageClass: "nah-row-thumb nah-item-icon-img",
-		iconClass: "nah-item-icon-fa",
-	});
-	const status = [
-		item.isDepleted && "is-exhausted",
-		item.isUnpreparedRitual && "is-ritual",
-		item.isUnprepared && "is-unprepared",
-		isPinned && "is-favorite",
-	].filter(Boolean).join(" ");
-	const name = `<span class="nah-item-name nah-font-display">${escapeHtml(item.name)}</span>`;
-	const uses = item.uses ? `<span class="nah-item-uses">${renderUses(item.uses)}</span>` : "";
-
-	const oneLine = (extraClass, meta) => `
-		<div class="nah-action-card nah-row-entry nah-one-line-item ${extraClass} ${status}" ${rowDataAttrs(item)}>
-			<div class="nah-item-icon-box">${icon}</div>
-			<div class="nah-row-body nah-one-line-content">
-				${name}
-				<div class="nah-one-line-meta">${meta}${pin}</div>
-			</div>
-		</div>`;
-
-	const subLine = costMarkup(item);
-	const modifier = item.modifier;
-	if (item.isAbilityRoll) {
-		return oneLine("", modifier ? `${rollModeMarkup(item)}${proficiencyMarkup(item)}<span class="nah-roll-mod font-bold">${escapeHtml(modifier)}</span>` : subLine);
-	}
-	if (item.isFeature && !subLine) return oneLine("nah-feature-item", uses);
-
-	const cost = subLine ? `<div class="nah-item-cost-container">${subLine}</div>` : "";
-	const mod = modifier ? `<span class="nah-roll-mod font-bold">${escapeHtml(modifier)}</span>` : "";
-	return `
-		<div class="nah-action-card nah-row-entry ${status}" ${rowDataAttrs(item)}>
-			<div class="nah-item-icon-box">${icon}</div>
-			<div class="nah-row-body">
-				<div class="nah-item-name-row">${name}</div>
-				<div class="nah-item-sub-line">
-					${cost}
-					<div class="nah-item-right-meta">${uses}${mod}${pin}</div>
-				</div>
-			</div>
-		</div>`;
-}
-
-/**
- * Render rows for display (shared with the cross-category search).
- * @param {Array<object>} items
- */
-export function renderRows(items) {
-	const pinnedIds = new Set(hud?.listFavorites?.() || []);
-	if (!items.length) return emptyNoteMarkup(loc("UI.EmptyDrawer", "Empty"));
-	return items.map((item) => (isHeading(item) ? headingMarkup(item) : rowMarkup(item, pinnedIds))).join("");
-}
 
 // ── Placement and painting ──────────────────────────────
 
@@ -229,6 +86,7 @@ function hideDrawer(container, dockEl) {
 	scrollMemory.forget(container.dataset);
 	delete container._paintedHtml;
 	delete container.dataset.searchHeight;
+	delete container._shownTerm;
 	container.classList.remove("active");
 	delete container.dataset.activeCat;
 	dockEl?.classList.remove("has-open-drawer");
@@ -253,26 +111,19 @@ export async function paintDrawer(categoryId) {
 		return;
 	}
 
-	const profile = readProfile();
-	let theme = profile.theme || getDefaultTheme();
-	if (!isThemeAvailable(theme)) theme = getDefaultTheme();
-	setThemeClass(container, theme);
+	setThemeClass(container, activeTheme());
 
 	const current = shownPane(drawer, state?.pane);
 	const links = paneLinks(drawer, current);
 	hudStore.patch({ drawer: { ...state, categoryId, pane: current?.id ?? null } }, { silent: true });
 
 	// The offset only carries over a repaint of the same pane; a different category or pane starts at the top.
+	const sameCategory = container.dataset.activeCat === String(categoryId);
 	const keepScroll = scrollMemory.enter(container.dataset, `${categoryId}|${current?.id ?? ""}`);
 
 	const query = state?.query || "";
 	// A held search height only applies while that search runs (switching category clears the query).
 	if (!query) delete container.dataset.searchHeight;
-
-	// Keep scroll position and search focus across re-renders.
-	const previousInput = container.querySelector(".nah-finder-field");
-	const hadFocus = Boolean(previousInput && document.activeElement === previousInput);
-	const caret = hadFocus ? previousInput.selectionStart : null;
 
 	const html = await renderTemplate(`modules/${MODULE_ID}/templates/hud/drawer.hbs`, {
 		categoryId,
@@ -281,19 +132,25 @@ export async function paintDrawer(categoryId) {
 		sideNav: links.length > 0 && drawerNavFor(categoryId, readProfile().layoutCategories, hud.provider?.getStarterLayout?.()) === "side",
 		links,
 		toggles: Array.isArray(drawer.toggles) ? drawer.toggles : [],
-		itemsHtml: query ? "" : renderRows(current?.rows ?? []),
+		itemsHtml: query ? "" : renderRows(current?.rows ?? [], hud.listFavorites()),
 	});
 	if (seq !== paintSeq) return;
 
 	// A refresh that leaves this drawer as it was (most do) keeps its DOM: scroll position, focus
 	// and hover state stay as they are and nothing is re-measured. Search results are redone below.
-	const unchanged = container._paintedHtml === html && container.classList.contains("active") && container.dataset.activeCat === String(categoryId);
+	const unchanged = container._paintedHtml === html && container.classList.contains("active") && sameCategory;
 	if (unchanged) {
 		scrollMemory.settle(container.dataset);
 		fitToViewport(container, dockEl);
 		if (query) await applyDrawerFilter(hud, query);
 		return;
 	}
+	// Read as late as possible: the user may have typed on while the markup was being prepared.
+	const previousInput = container.querySelector(".nah-finder-field");
+	const hadFocus = Boolean(previousInput && document.activeElement === previousInput);
+	const caret = hadFocus ? previousInput.selectionStart : null;
+	const typed = sameCategory ? previousInput?.value : undefined;
+
 	container.innerHTML = html;
 	container._paintedHtml = html;
 	dismissDetachedHoverCard();
@@ -304,14 +161,15 @@ export async function paintDrawer(categoryId) {
 	dockEl.classList.add("has-open-drawer");
 	fitToViewport(container, dockEl);
 
-	if (hadFocus) {
-		const input = container.querySelector(".nah-finder-field");
-		input?.focus();
-		if (input && caret !== null) input.setSelectionRange(caret, caret);
+	const input = container.querySelector(".nah-finder-field");
+	if (input && typed !== undefined && typed !== input.value) input.value = typed;
+	if (input && hadFocus) {
+		input.focus();
+		if (caret !== null) input.setSelectionRange(caret, caret);
 	}
 
 	if (query) {
-		await applyDrawerFilter(hud, query);
+		await applyDrawerFilter(hud, query, { scrollTop: keepScroll ? previousScroll : 0 });
 		return;
 	}
 	const area = container.querySelector(".nah-scroller");
@@ -347,15 +205,14 @@ function ensureDrawerContainerIfDockExists() {
 let searchTimer = null;
 
 const submitSearch = (value) => {
+	// Remembered right away, so a repaint before the search runs neither loses nor replaces what was typed.
+	recordQuery(value);
 	clearTimeout(searchTimer);
 	searchTimer = setTimeout(() => void applyDrawerFilter(hud, value), SEARCH_DEBOUNCE_MS);
 };
 
 /** Client preference: dismiss the drawer once an entry has been used. */
-function closesAfterUse() {
-	if (game.settings.settings.has(`${MODULE_ID}.closeDrawerOnUse`)) return Boolean(readSetting("closeDrawerOnUse"));
-	return Boolean(readProfile().closeDrawerOnUse);
-}
+const closesAfterUse = () => readOption("closeDrawerOnUse");
 
 /** Inline row commands (`item-command` refs) that count as using an action. */
 const CLOSING_COMMANDS = new Set(["potion"]);

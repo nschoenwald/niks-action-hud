@@ -5,7 +5,7 @@
 
 import { lastKnownDrawer, loadDrawerSync } from "./registry.js";
 import { hasActionRows } from "../../providers/shared/drawer-model.js";
-import { readSetting } from "../../core/setting-read.js";
+import { readOption } from "../../core/options.js";
 
 export function categoryHasEntries(hud, actor, category) {
 	if (!actor || !category) return false;
@@ -21,12 +21,7 @@ export function categoryHasEntries(hud, actor, category) {
 
 function hideEmptyEnabled(options) {
 	if (options.hideEmptyDrawers !== undefined) return Boolean(options.hideEmptyDrawers);
-	try {
-		const value = readSetting("hideEmptyDrawers");
-		return typeof value === "boolean" ? value : true;
-	} catch (_e) {
-		return true;
-	}
+	return readOption("hideEmptyDrawers");
 }
 
 export function shouldShowCategory(category, options = {}) {

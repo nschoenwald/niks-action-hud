@@ -1,7 +1,8 @@
 import { sd } from "./text.js";
 import { text } from "../../../core/text.js";
 import { parseRef } from "../../../core/action-ref.js";
-import { formatDuration, formatRange, formatWeaponDamage } from "./formatting.js";
+import { weaponNumbers } from "./attack.js";
+import { formatDuration, formatRange } from "./formatting.js";
 import { getAbilityDescription, getAbilityIcon } from "./icons.js";
 import { getLightSourceInfo } from "./light.js";
 import { safeFromUuidSync } from "../../base.js";
@@ -46,6 +47,9 @@ function castingAbilityOf(actor, spell) {
 	const modOf = (ability) => actor.system.abilities[ability]?.mod ?? -99;
 	return abilities.reduce((best, ability) => (best && modOf(best) >= modOf(ability) ? best : ability), "");
 }
+
+/** Footer of items a click only opens (see provider/use-item.js). */
+const openSheetText = () => text("NAH.Favorites.OpenSheet", "Open Item Sheet");
 
 /** "3 gp 5 sp" from a Shadowdark cost object, or "" when free. */
 function formatCost(cost) {
@@ -219,27 +223,15 @@ function describeItem(actor, item, itemId, options) {
 	// 2.2 WEAPONS & ATTACKS
 	if (sys.isWeapon || item.type === "NPC Attack" || item.type === "NPC Special Attack") {
 		// NPC attacks carry their own bonus, damage formula (`damage.value`, none for special attacks)
-		// and list of ranges; weapons derive bonus and damage from the wielder's abilities.
+		// and list of ranges; for weapons the system works them out.
 		const isNpcAttack = !sys.isWeapon;
-		const dmg = isNpcAttack ? (sys.damage?.value || "") : formatWeaponDamage(item, actor);
+		const { bonus: atkBonusStr, damage: dmg } = isNpcAttack
+			? { bonus: `${Number(sys.bonuses.attackBonus) >= 0 ? "+" : ""}${Number(sys.bonuses.attackBonus) || 0}`, damage: sys.damage?.value || "" }
+			: weaponNumbers(item, actor);
 		const range = isNpcAttack
 			? sys.ranges.map((r) => formatRange(r, { short: false })).filter(Boolean).join(", ")
 			: formatRange(sys.range, { short: false });
 		const typeStr = sys.type || (sys.isWeapon ? "Weapon" : item.type);
-
-		// Calculate attack bonus
-		let atkBonusStr = "";
-		if (isNpcAttack) {
-			const bonus = Number(sys.bonuses.attackBonus) || 0;
-			atkBonusStr = `${bonus >= 0 ? "+" : ""}${bonus}`;
-		} else if (actor.system?.abilities) {
-			const strMod = Number(actor.system.abilities.str?.mod ?? 0);
-			const dexMod = Number(actor.system.abilities.dex?.mod ?? 0);
-			const isRanged = sys.type === "ranged" || sys.range === "far";
-			const isFinesse = Boolean(sys.isFinesse);
-			const atkMod = isFinesse ? Math.max(strMod, dexMod) : (isRanged ? dexMod : strMod);
-			atkBonusStr = `${atkMod >= 0 ? "+" : ""}${atkMod}`;
-		}
 
 		const badges = [];
 
@@ -355,7 +347,7 @@ function describeItem(actor, item, itemId, options) {
 			badges,
 			specs,
 			description: rawDesc,
-			footer: sd("UseRollFooter", "Left-Click to Use / Roll"),
+			footer: item.type === "Class Ability" && actor.type === "Player" ? sd("UseRollFooter", "Left-Click to Use / Roll") : openSheetText(),
 		};
 	}
 
@@ -378,7 +370,8 @@ function describeItem(actor, item, itemId, options) {
 	if (sys.magicItem && item.type !== "Spell") badges.push({ label: sd("Magic", "Magic"), class: "attunement", icon: "fas fa-sparkles" });
 	specs.push(...physicalSpecs(sys));
 
-	// 2.7 FALLBACK ITEM
+	// 2.7 FALLBACK ITEM: a click casts scrolls and wands and drinks potions, anything else opens its sheet
+	const isUsed = item.type === "Scroll" || item.type === "Wand" || (item.type === "Potion" && actor.type === "Player");
 	const typeName = item.type || "Item";
 	return {
 		name,
@@ -387,6 +380,6 @@ function describeItem(actor, item, itemId, options) {
 		badges,
 		specs,
 		description: rawDesc,
-		footer: fromRail ? sd("FavFooter", "Drag to reorder · Right-Click to remove") : text("NAH.Tooltips.Card.UseFooter", "Left-Click to Use"),
+		footer: fromRail ? sd("FavFooter", "Drag to reorder · Right-Click to remove") : (isUsed ? text("NAH.Tooltips.Card.UseFooter", "Left-Click to Use") : openSheetText()),
 	};
 }

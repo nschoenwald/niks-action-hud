@@ -1,4 +1,4 @@
-import { readSetting } from "../../../core/setting-read.js";
+import { readOption } from "../../../core/options.js";
 
 const DND5E_ABILITY_ICONS = {
 	str: "icons/magic/control/buff-strength-muscle-damage.webp",
@@ -47,7 +47,7 @@ export function getSkillIcon(skillKey, abilityIcon = "icons/svg/d20-highlight.sv
  * @returns {boolean}
  */
 export function shouldShowToolChecks() {
-	return Boolean(readSetting("dnd5eShowToolChecks"));
+	return readOption("dnd5eShowToolChecks");
 }
 
 /**

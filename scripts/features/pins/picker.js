@@ -5,7 +5,6 @@
 
 import { escapeHtml } from "../../core/escape.js";
 import { actionRows } from "../../providers/shared/drawer-model.js";
-import { localizeCategory } from "../../core/localization.js";
 import { iconMarkup } from "../../core/icon-source.js";
 import { segmentsText } from "../../providers/shared/row-model.js";
 import { hudStore } from "../../core/store.js";
@@ -36,7 +35,7 @@ async function collectCandidates(hud) {
 			seen.add(row.id);
 			rows.push(row);
 		}
-		if (rows.length) groups.push({ label: localizeCategory(category.label, category.sectionId) || data?.title || "", rows });
+		if (rows.length) groups.push({ label: category.label || data?.title || "", rows });
 	}
 	return groups;
 }
@@ -91,7 +90,7 @@ export async function openFavoritePicker(hud, anchor) {
 			parts.push(`<div class="nah-fav-picker-group">${escapeHtml(label)}</div>`);
 			for (const row of matches) {
 				parts.push(`
-					<button type="button" class="nah-fav-pick" data-pick-id="${escapeHtml(row.id)}">
+					<button type="button" class="nah-fav-pick" data-keyboard-focus="true" data-pick-id="${escapeHtml(row.id)}">
 						<span class="nah-fav-pick-icon">${iconMarkup(row.icon || "icons/svg/item-bag.svg", { imageClass: "nah-fav-pick-img", iconClass: "nah-fav-pick-fa" })}</span>
 						<span class="nah-fav-pick-name">${escapeHtml(row.name)}</span>
 					</button>`);
@@ -123,7 +122,9 @@ export async function openFavoritePicker(hud, anchor) {
 		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
 		const entries = [...list.querySelectorAll("[data-pick-id]")];
 		if (!entries.length) return;
+		// Not for Foundry, which would move the selected token or the view.
 		event.preventDefault();
+		event.stopPropagation();
 		const at = entries.indexOf(document.activeElement);
 		const next = event.key === "ArrowDown" ? at + 1 : at - 1;
 		if (next < 0) input.focus();
@@ -151,8 +152,13 @@ export async function openFavoritePicker(hud, anchor) {
 	const listeners = new AbortController();
 	pickerListeners = listeners;
 	const dismiss = (event) => {
-		const outside = event.type === "pointerdown" && !panel.contains(event.target) && !anchor.contains(event.target);
-		if (outside || (event.type === "keydown" && event.key === "Escape")) closePicker();
+		if (event.type === "keydown") {
+			if (event.key !== "Escape") return;
+			// This Escape is used up: Foundry's own would release the tokens or open the main menu.
+			event.preventDefault();
+			event.stopPropagation();
+			closePicker();
+		} else if (!panel.contains(event.target) && !anchor.contains(event.target)) closePicker();
 	};
 	// Added on the next tick so the click that opened the picker doesn't close it again.
 	setTimeout(() => {

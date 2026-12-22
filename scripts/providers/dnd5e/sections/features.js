@@ -3,8 +3,9 @@
  * Both use the same row so they show identical sub-line info.
  */
 
-import { readProfile } from "../../../core/profile.js";
+import { readOption } from "../../../core/options.js";
 import { createRow, segment } from "../../shared/row-model.js";
+import { safeRow } from "../../shared/safe-rows.js";
 import { emptyDrawer, singlePane, withOverview } from "../../shared/drawer-model.js";
 import { _describeActivation, _readActivationType } from "../lib/activation.js";
 import { _getCastSpell } from "../lib/activities.js";
@@ -79,7 +80,9 @@ function featureSegments(feat, actor, activationType) {
 const isUsable = (feat, resolved) => (feat.system?.activities?.size ?? 0) > 0 || Boolean(resolved?.hasUses);
 
 /** Row for a feature, its activation type and whether it is usable. */
-function featureEntry(feat, actor) {
+const featureEntry = (feat, actor) => safeRow(feat, () => readFeature(feat, actor), (row) => ({ row, activationType: "", usable: true }));
+
+function readFeature(feat, actor) {
 	const resolved = _resolveFeatureUses(feat, actor);
 	const activationType = _readActivationType(feat) || resolved?.activationType || "";
 
@@ -104,7 +107,7 @@ const byName = (a, b) => collatorFor().compare(a.name, b.name);
 
 /** Usable features as one "Actions" tab, or spread over the activation tabs when grouping is on. */
 function usableTabs(entries) {
-	if (readProfile().dnd5eGroupByActivation === false) {
+	if (!readOption("dnd5eGroupByActivation")) {
 		return [{ id: "actions", label: t("NAH.Tabs.Actions", "Actions"), rows: entries.map((entry) => entry.row).sort(byName) }];
 	}
 	const { tabs, tabOfType } = activationTabs();

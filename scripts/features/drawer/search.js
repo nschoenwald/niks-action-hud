@@ -1,15 +1,12 @@
 import { escapeHtml } from "../../core/escape.js";
-import { emptyNoteMarkup, renderRows } from "./drawer.js";
+import { emptyNoteMarkup, renderRows } from "./rows.js";
 import { hudStore } from "../../core/store.js";
 import { loadDrawer, listCategories } from "../registry/registry.js";
 import { shouldShowCategory } from "../registry/gating.js";
-import { localizeCategory } from "../../core/localization.js";
 import { sectionCategoryId } from "../../core/category-id.js";
 import { buildIndex, fold, search } from "./search-index.js";
 import { heading } from "../../providers/shared/drawer-model.js";
 import { dismissDetachedHoverCard } from "../hovercard/hovercard.js";
-
-
 
 /**
  * Toggles drawer chrome (tabs, sidebar, clear button) between search and browse mode.
@@ -54,8 +51,8 @@ function holdHeight(container, shell) {
 	if (container.dataset.searchHeight) shell.style.height = `${container.dataset.searchHeight}px`;
 }
 
-/** Record the active search text in the store without triggering a repaint. */
-function setQuery(text) {
+/** Record the search text, exactly as typed, in the store without triggering a repaint. */
+export function recordQuery(text) {
 	const drawer = hudStore.get().drawer;
 	if (drawer) hudStore.patch({ drawer: { ...drawer, query: text } }, { silent: true });
 }
@@ -118,7 +115,7 @@ function groupHits(hits, categories) {
 	for (const category of categories) {
 		const mine = hits.filter((hit) => String(hit.category?.id) === String(category.id));
 		if (!mine.length) continue;
-		rows.push(heading(localizeCategory(category.label, category.sectionId) || "Actions", category.img || category.icon || ""));
+		rows.push(heading(category.label || "Actions", category.img || category.icon || ""));
 		rows.push(...mine.map((hit) => hit.row));
 	}
 	return rows;
@@ -127,8 +124,10 @@ function groupHits(hits, categories) {
 /**
  * Filter the open drawer by the query, searching every visible category of the actor and
  * clustering hits under category headers. An empty query restores the normal tab view.
+ * A new query starts at the top of its results; the same one keeps its scroll position (`scrollTop` when
+ * the drawer was just repainted).
  */
-export async function applyDrawerFilter(hud, query) {
+export async function applyDrawerFilter(hud, query, { scrollTop = 0 } = {}) {
 	const term = fold(query);
 	const container = document.getElementById(hud.DRAWER_ID);
 	if (!container) return;
@@ -141,7 +140,8 @@ export async function applyDrawerFilter(hud, query) {
 	const ticket = (hud._searchSequence = (hud._searchSequence || 0) + 1);
 
 	if (!term) {
-		setQuery("");
+		recordQuery("");
+		delete container._shownTerm;
 		delete container.dataset.searchHeight;
 		shell.style.height = "";
 		setSearchMode(shell, false);
@@ -149,7 +149,7 @@ export async function applyDrawerFilter(hud, query) {
 		return;
 	}
 
-	setQuery(String(query ?? "").trim());
+	recordQuery(String(query ?? ""));
 	// Results replace the drawer's rows, so its painted markup no longer describes the DOM.
 	delete container._paintedHtml;
 	holdHeight(container, shell);
@@ -162,13 +162,17 @@ export async function applyDrawerFilter(hud, query) {
 	const entries = await indexFor(hud, actor, categories, activeCat);
 	if (hud._searchSequence !== ticket || !scrollArea.isConnected) return;
 
+	const sameResults = container._shownTerm === term;
+	const offset = sameResults ? Math.max(scrollArea.scrollTop, scrollTop) : 0;
+	container._shownTerm = term;
+
 	const hits = search(entries, term);
 	if (!hits.length) {
 		const emptyText = game.i18n?.has?.("NAH.UI.SearchNoMatch") ? game.i18n.localize("NAH.UI.SearchNoMatch") : "No matching actions found.";
 		scrollArea.innerHTML = emptyNoteMarkup(emptyText);
 	} else {
-		scrollArea.innerHTML = renderRows(groupHits(hits, categories));
+		scrollArea.innerHTML = renderRows(groupHits(hits, categories), hud.listFavorites());
 	}
 	dismissDetachedHoverCard();
-	scrollArea.scrollTop = 0;
+	scrollArea.scrollTop = offset;
 }

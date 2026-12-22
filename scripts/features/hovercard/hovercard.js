@@ -4,10 +4,9 @@
  */
 
 import { parseRef } from "../../core/action-ref.js";
-import { readProfile } from "../../core/profile.js";
+import { activeTheme } from "../../core/options.js";
 import { DOM_IDS } from "../../core/ids.js";
 import { inwardSideFor } from "../dock/layout.js";
-import { isThemeAvailable, getDefaultTheme } from "../settings-panel/ui-constants.js";
 
 /** Delay before a card first appears, so casual pointer movement does not pop cards up. */
 const OPEN_DELAY_MS = 200;
@@ -174,9 +173,7 @@ class HUDTooltipManager {
 			}
 		}
 
-		let theme = readProfile().theme || getDefaultTheme();
-		if (!isThemeAvailable(theme)) theme = getDefaultTheme();
-		tooltipNode.className = `theme-${theme} active`;
+		tooltipNode.className = `theme-${activeTheme()} active`;
 
 		this._populateMarkup(tooltipNode, tooltipPayload, enrichedHtml);
 		const side = this._placeHoverCard(tooltipNode, anchor);

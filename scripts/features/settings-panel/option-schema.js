@@ -4,6 +4,7 @@
  */
 
 import { readDockPosition } from "../dock/geometry.js";
+import { isOldDefaultDock } from "../../core/profile.js";
 import { sectionCategoryId } from "../../core/category-id.js";
 import { isDrawerNav } from "../../core/drawer-nav.js";
 import { SETTING_SCHEMA, defaultOf } from "../../core/setting-schema.js";
@@ -43,15 +44,16 @@ const ALL_FIELDS = [...APPEARANCE_FIELDS, ...BEHAVIOR_FIELDS];
 
 // ── Structured values ───────────────────────────────────
 
-const DEFAULT_DOCK = Object.freeze({ corner: "bottom-left", x: 240, y: 20 });
-
-/** The stored dock position (see `readDockPosition`), or the default one. */
-export const normalizeDockPosition = (position) => readDockPosition(position, DEFAULT_DOCK);
-
+/** The world's dock position (see `readDockPosition`), or null while none is set: the HUD then places itself. */
+export function normalizeDockPosition(position) {
+	const { corner, x, y } = readDockPosition(position, { x: 0, y: 0 });
+	return corner && !isOldDefaultDock({ corner, x, y }) ? { corner, x, y } : null;
+}
 
 /**
  * System categories only (entries without a system section are dropped), each with an id. A valid
- * `nav` choice ("top" | "side") is kept; anything else is removed so the system default applies.
+ * `nav` choice ("top" | "side") is kept; anything else is removed so the system default applies. An empty
+ * label means the section's own name.
  */
 function normalizeLayoutCategories(categories = []) {
 	if (!Array.isArray(categories)) return [];

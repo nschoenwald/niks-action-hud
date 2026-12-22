@@ -1,28 +1,28 @@
 /** View models and fitting for the dock: header, favorites rail, category ribbon. */
 
 import { parseRef } from "../../core/action-ref.js";
-import { MODULE_ID, DOM_IDS } from "../../core/ids.js";
+import { DOM_IDS } from "../../core/ids.js";
 import { resolveSafeTokenImage } from "./portrait.js";
 import { portraitChoiceFor } from "../../core/portrait-choice.js";
 import { shouldShowCategory } from "../registry/gating.js";
 import { listCategories } from "../registry/registry.js";
-import { localizeCategory } from "../../core/localization.js";
 import { iconMarkup } from "../../core/icon-source.js";
 import { combatantMatches, userOwnsCombatant } from "../../core/combat-ownership.js";
 import { isLegendaryPlaceholderTurn, legendaryCombatantOf } from "../../core/legendary-placeholders.js";
 import { PORTRAIT_OVERHANG_PX, RAIL_COLUMNS, TOP_RAIL_MIN_COLUMNS, loc } from "./constants.js";
 import { hud } from "./context.js";
 import { currentZoom } from "./layout.js";
-import { readSetting } from "../../core/setting-read.js";
+import { readOption } from "../../core/options.js";
+import { reportOnce } from "../../core/report.js";
 
 // ── View models ─────────────────────────────────────────
 
 /** Per-client choice (portrait menu) wins over the world setting. */
-export function portraitFromTokenFor(actor, profile) {
-	return (portraitChoiceFor(actor.id) ?? profile.portraitSource ?? "token") === "token";
+export function portraitFromTokenFor(actor) {
+	return (portraitChoiceFor(actor.id) ?? readOption("portraitSource")) === "token";
 }
 
-export function buildHeaderModel(profile) {
+export function buildHeaderModel() {
 	const actor = hud.currentActor;
 	if (!actor) return null;
 
@@ -33,7 +33,7 @@ export function buildHeaderModel(profile) {
 		|| canvas.tokens?.placeables?.find((t) => t.actor?.id === actor.id || t.document?.actorId === actor.id);
 
 	const tokenName = token?.name || token?.document?.name || actor.prototypeToken?.name || actor.name;
-	const { img, actorImg, subjectScale, defaultIcon, hasSubject, ringColor } = resolveSafeTokenImage(actor, token, portraitFromTokenFor(actor, profile));
+	const { img, actorImg, subjectScale, defaultIcon, hasSubject, ringColor } = resolveSafeTokenImage(actor, token, portraitFromTokenFor(actor));
 
 	const tokenId = actor.isToken ? actor.token?.id : (token?.id || "");
 	const combat = (tokenId && canvas.tokens?.get(tokenId)?.combatant?.combat)
@@ -89,6 +89,15 @@ function describePin(actor, id) {
 	return virtual ? { source: { id, name: virtual.name }, name: virtual.name, img: virtual.img } : null;
 }
 
+function attempt(pinId, read) {
+	try {
+		return read() ?? null;
+	} catch (err) {
+		reportOnce(`Could not read the favorite "${pinId}"`, err);
+		return null;
+	}
+}
+
 /** All pinned favorites that can still be resolved; fitFavoritesRail() decides how many fit. */
 export function buildFavoriteModels() {
 	const actor = hud.currentActor;
@@ -97,9 +106,10 @@ export function buildFavoriteModels() {
 
 	const slots = [];
 	for (const id of pinned) {
-		const pin = describePin(actor, id);
+		// A pin whose item has broken data loses its use count or, at worst, its own slot.
+		const pin = attempt(id, () => describePin(actor, id));
 		if (!pin) continue;
-		const uses = hud.provider?.getFavoriteUses?.(actor, id, pin.source) ?? null;
+		const uses = attempt(id, () => hud.provider?.getFavoriteUses?.(actor, id, pin.source));
 		slots.push({
 			id,
 			name: pin.name || "Action",
@@ -186,12 +196,7 @@ export function fitFavoritesRail(root) {
 }
 
 /** "rail" (vertical, beside the HUD) or "top" (horizontal, above the HUD). */
-export function favoritesLayoutFor(profile) {
-	const value = game.settings.settings.has(`${MODULE_ID}.favoritesLayout`)
-		? readSetting("favoritesLayout")
-		: profile.favoritesLayout;
-	return value === "top" ? "top" : "rail";
-}
+export const favoritesLayout = () => (readOption("favoritesLayout") === "top" ? "top" : "rail");
 
 export function buildCategoryModels() {
 	const actor = hud.currentActor;
@@ -201,8 +206,8 @@ export function buildCategoryModels() {
 		.filter((cat) => shouldShowCategory(cat, { hud, actor }));
 
 	return visible.map((cat, index) => {
-		const label = localizeCategory(cat.label, cat.sectionId);
-		const labelLen = (label || "").trim().length;
+		const label = cat.label;
+		const labelLen = String(label ?? "").trim().length;
 		const labelCss = [];
 		if (labelLen > 10) {
 			const ratio = Math.round((10.5 / labelLen) * 100) / 100;

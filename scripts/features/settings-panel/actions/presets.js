@@ -2,9 +2,11 @@
  * Backup and reset tab actions: export / import the whole configuration as one JSON file, and reset to defaults.
  */
 
-import { saveProfile } from "../../../core/profile.js";
-import { hud } from "../../../core/runtime.js";
-import { writeMirroredSettings } from "../settings-sync.js";
+import { clearDefaultLabels } from "../../../core/category-labels.js";
+import { SETTING_SCHEMA } from "../../../core/setting-schema.js";
+import { text } from "../../../core/text.js";
+import { readImportedConfig } from "../import-config.js";
+import { storeConfig } from "../option-storage.js";
 import { pullForm, requireSettingsPermission } from "./shared.js";
 
 const localize = (key, fallback) => game.i18n.localize(key) || fallback;
@@ -27,20 +29,47 @@ function pickFile(accept) {
 	});
 }
 
+/** What the panel calls the part of the configuration stored under `key`. */
+function partName(key) {
+	if (key === "layoutCategories") return text("NAH.Panel.Menu.Categories", "Categories");
+	if (key === "dockPosition") return text("NAH.Config.DockPosition", "HUD position");
+	const label = SETTING_SCHEMA.find((spec) => spec.key === key)?.label;
+	return label ? text(`NAH.Settings.${label}.Name`, key) : key;
+}
+
+/** The checked contents of a configuration file (see import-config.js), or null when it is none. */
+async function readConfigFile(file) {
+	const provider = window.NikHUD?.provider;
+	try {
+		const imported = readImportedConfig(JSON.parse(await file.text()), (sectionId) => Boolean(provider?.sectionLabel?.(sectionId)));
+		const categories = imported?.config.layoutCategories;
+		if (categories) imported.config.layoutCategories = await clearDefaultLabels(categories, (sectionId) => provider?.sectionLabelKey?.(sectionId) ?? "");
+		return imported;
+	} catch (err) {
+		console.error("Nik's Action HUD | Import error:", err);
+		return null;
+	}
+}
+
 /** Load a JSON file into the draft; nothing is applied until the panel is saved. */
 export async function onImportConfig(app) {
 	if (!requireSettingsPermission()) return;
 
 	const file = await pickFile(".json");
 	if (!file) return;
-	try {
-		app.draft.load(JSON.parse(await file.text()));
-	} catch (err) {
-		console.error("Nik's Action HUD | Import error:", err);
-		ui.notifications.error("Failed to parse imported configuration file.");
+	const imported = await readConfigFile(file);
+	if (!imported) {
+		ui.notifications.error(text("NAH.Config.ImportInvalid", "This file is not an Action HUD configuration. Nothing was imported."));
 		return;
 	}
-	ui.notifications.info(localize("NAH.Config.ImportDone", "Configuration imported. Save to apply it."));
+	app.draft.load(imported.config);
+	if (imported.rejected.length) {
+		const parts = imported.rejected.map(partName).join(", ");
+		console.warn("Nik's Action HUD | Import: unusable values for", imported.rejected);
+		ui.notifications.warn(text("NAH.Config.ImportPartial", "Configuration imported, but these parts had invalid values that were corrected or left out: {parts}. Check them, then save.", { parts }));
+	} else {
+		ui.notifications.info(localize("NAH.Config.ImportDone", "Configuration imported. Save to apply it."));
+	}
 	await app.render();
 }
 
@@ -64,12 +93,10 @@ export async function onReset(app) {
 	app.draft.resetToDefaults();
 
 	// The reset is persisted immediately.
-	const profile = app.draft.toProfile();
-	await saveProfile(profile);
-	await writeMirroredSettings(profile);
+	await storeConfig(app.draft.toProfile(), { world: true });
 
 	ui.notifications.info(localize("NAH.Config.ResetSuccess", "Configuration restored to defaults."));
-	if (hud.refresh) hud.refresh();
+	window.NikHUD.shell.refresh();
 	app.draft.clearBaseline();
 	await app.render();
 }

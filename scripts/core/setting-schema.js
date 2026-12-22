@@ -1,16 +1,19 @@
 /**
  * The one table describing every profile option the HUD exposes.
  *
- * Other modules derive what they need from it: core/settings.js registers the client/world
- * settings that mirror an option, settings-panel/option-schema.js builds the draft field lists,
- * settings-panel/settings-sync.js moves values between the panel and those settings, and the
- * panel's lock icons come from `lock`.
+ * Other modules derive what they need from it: app/settings.js registers the options that are Foundry
+ * settings, core/options.js reads any option from where it is stored, settings-panel/option-schema.js
+ * builds the draft field lists, settings-panel/settings-sync.js moves values between the panel and the
+ * registered settings, and the panel's lock icons come from `lock`.
  *
- *   key       flat profile key (and the registered setting key when `mirror` is set)
+ * An option is stored in one place only: in its own Foundry setting when `registered` is set, in the
+ * world profile (core/profile.js) otherwise.
+ *
+ *   key       the registered setting key, or the flat profile key
  *   type      "boolean" | "number" | "string"
  *   group     "appearance" or "behavior" (which panel list the option belongs to)
- *   scope     where a mirrored setting lives: "client" (each user) or "world" (GM-managed)
- *   mirror    also register it as a Foundry setting named NAH.Settings.<label>
+ *   scope     "client" (each user has their own value) or "world" (GM-managed)
+ *   registered  a Foundry setting of its own, named NAH.Settings.<label>
  *   label     i18n stem: NAH.Settings.<label>.Name / .Hint / .<choice leaf> (also used by the panel)
  *   lock      the settings-locks module may lock it
  *   refresh   repaint the HUD when it changes
@@ -18,12 +21,15 @@
  *   choices   { value: i18nLeaf } for select options;  range: { min, max, step }
  */
 
-import { getDefaultTheme, DEFAULT_HIDDEN_ACTOR_TYPES } from "../features/settings-panel/ui-constants.js";
+import { getDefaultTheme } from "./themes.js";
+
+/** Actor types the HUD never shows unless the GM changes the list. */
+export const DEFAULT_HIDDEN_ACTOR_TYPES = "encounter,group,vehicle";
 
 const option = (key, type, fallback, group, extra = {}) => ({ key, type, default: fallback, group, ...extra });
 
-const client = (extra) => ({ mirror: true, scope: "client", refresh: true, ...extra });
-const world = (extra) => ({ mirror: true, scope: "world", ...extra });
+const client = (extra) => ({ registered: true, scope: "client", refresh: true, ...extra });
+const world = (extra) => ({ registered: true, scope: "world", ...extra });
 
 export const SETTING_SCHEMA = Object.freeze([
 	// Look
@@ -37,7 +43,7 @@ export const SETTING_SCHEMA = Object.freeze([
 	// Behavior
 	option("hudEnabled", "boolean", true, "behavior"),
 	option("hideForGm", "boolean", false, "behavior"),
-	option("hiddenActorTypes", "string", () => DEFAULT_HIDDEN_ACTOR_TYPES, "behavior"),
+	option("hiddenActorTypes", "string", DEFAULT_HIDDEN_ACTOR_TYPES, "behavior"),
 	option("closeDrawerOnUse", "boolean", false, "behavior", client({ label: "CloseDrawerOnUse", lock: true, refresh: false })),
 	option("hideEmptyDrawers", "boolean", true, "behavior", client({ label: "HideEmptyDrawers", lock: true })),
 	option("fadeWhenIdle", "boolean", true, "behavior", client({ label: "InterfaceFading", lock: true })),
@@ -60,8 +66,8 @@ export const SETTING_SCHEMA = Object.freeze([
 	option("dnd5eDamageTypeDisplay", "string", "icons", "behavior", client({ label: "DamageTypeDisplay", lock: true, system: "dnd5e", choices: { icons: "Icons", both: "Both", text: "Text" } })),
 ]);
 
-/** Options that are also registered as Foundry settings. */
-export const MIRRORED_OPTIONS = SETTING_SCHEMA.filter((spec) => spec.mirror);
+/** Options stored in a Foundry setting of their own. */
+export const REGISTERED_OPTIONS = SETTING_SCHEMA.filter((spec) => spec.registered);
 
 /** Option keys the settings-locks module may lock. */
 export const LOCKABLE_KEYS = SETTING_SCHEMA.filter((spec) => spec.lock).map((spec) => spec.key);

@@ -12,7 +12,9 @@ export function openSheet(hud) {
 }
 
 export function useItem(hud, itemId, event) {
-	if (hud?.provider?.useItem && hud.currentActor) hud.provider.useItem(hud.currentActor, itemId, event);
+	if (!hud?.provider?.useItem || !hud.currentActor) return;
+	hud.provider.useItem(hud.currentActor, itemId, event)
+		.catch((err) => console.error(`Nik's Action HUD | Could not use "${itemId}":`, err));
 }
 
 // ── Opening sheets ──────────────────────────────────────

@@ -1,10 +1,9 @@
 import { getProfile } from "../../core/profile.js";
 import { defaultDrawerNav, drawerNavOf } from "../../core/drawer-nav.js";
 import { buildBackupSections, buildSettingSections } from "./panel-rows.js";
-import { LOCKABLE_KEYS } from "../../core/setting-schema.js";
-import { THEMES, isThemeAvailable, getDefaultTheme, DEFAULT_HIDDEN_ACTOR_TYPES, BUTTON_SHAPES } from "./ui-constants.js";
+import { LOCKABLE_KEYS, DEFAULT_HIDDEN_ACTOR_TYPES } from "../../core/setting-schema.js";
+import { THEMES, isThemeAvailable, getDefaultTheme, BUTTON_SHAPES } from "../../core/themes.js";
 import { getLockState } from "./settings-locks.js";
-import { localizeCategory } from "../../core/localization.js";
 
 /** Short names for the system tab (the systems' own titles are too long for the sidebar). */
 const SYSTEM_TAB_LABELS = Object.freeze({ dnd5e: "D&D 5e", shadowdark: "Shadowdark" });
@@ -55,13 +54,15 @@ function listActorTypes() {
 }
 
 function describeLayoutCategories(app) {
-	const starter = window.NikHUD?.provider?.getStarterLayout?.() ?? [];
+	const provider = window.NikHUD?.provider;
+	const starter = provider?.getStarterLayout?.() ?? [];
 	return (app.draft.data.layoutCategories || []).map((cat) => {
 		const nav = drawerNavOf(cat, starter);
 		const systemDefault = defaultDrawerNav(cat, starter);
 		return {
 			...cat,
-			displayLabel: localizeCategory(cat.label, cat.sectionId),
+			displayLabel: provider?.categoryLabel?.(cat) ?? cat.label,
+			defaultLabel: provider?.sectionLabel?.(cat.sectionId) ?? "",
 			isFolded: app._foldedCategories.has(cat),
 			navOptions: ["top", "side"].map((value) => ({
 				value,
@@ -103,17 +104,10 @@ function describeThemes(activeId) {
 		}));
 }
 
-const SAMPLE_RIBBON = [
-	["Attacks", "attacks", "fas fa-swords"],
-	["Spells", "spells", "fas fa-hand-sparkles"],
-	["Features", "features", "fas fa-star"],
-	["Abilities", "abilities", "fas fa-dice-d20"],
-	["Items", "items", "fas fa-backpack"],
-];
-
+/** The preview shows the categories every actor of the system can have. */
 function describeSampleButtons() {
-	return SAMPLE_RIBBON.map(([name, sectionId, icon]) => {
-		const label = localizeCategory(name, sectionId);
+	const starter = window.NikHUD?.provider?.getStarterLayout?.() ?? [];
+	return starter.filter(({ sectionId }) => sectionId !== "legendary").map(({ label, icon }) => {
 		const length = (label || "").trim().length;
 		const fit = length > 10 ? Math.max(0.62, Math.min(1.0, Math.round((10.5 / length) * 100) / 100)) : 1.0;
 		return { label, icon, labelScale: fit < 1.0 ? fit : null };

@@ -120,7 +120,7 @@ function openAmmoPicker(weapon, event) {
 		if (!item) continue;
 		const stock = stockOf(item);
 		const classes = ["nah-ammo-popover-item", item.id === current?.id && "is-selected", !stock && "is-depleted"].filter(Boolean);
-		const row = node("div", { className: classes.join(" "), attrs: { role: "menuitemradio", tabindex: "0", "aria-checked": String(item.id === current?.id), "data-ammo-id": item.id } });
+		const row = node("div", { className: classes.join(" "), attrs: { role: "menuitemradio", tabindex: "0", "data-keyboard-focus": "true", "aria-checked": String(item.id === current?.id), "data-ammo-id": item.id } });
 		if (item.img) row.append(node("img", { className: "nah-ammo-popover-img", attrs: { src: item.img, alt: "" } }));
 		row.append(node("span", { className: "nah-ammo-popover-name", text: item.name }), node("span", { className: "nah-ammo-popover-qty", text: `x${stock}` }));
 		row.addEventListener("click", (e) => {
@@ -129,7 +129,9 @@ function openAmmoPicker(weapon, event) {
 		});
 		row.addEventListener("keydown", (e) => {
 			if (e.key !== "Enter" && e.key !== " ") return;
+			// Not for Foundry as well (the space bar pauses the game).
 			e.preventDefault();
+			e.stopPropagation();
 			choose(item.id);
 		});
 		list.append(row);
@@ -143,7 +145,12 @@ function openAmmoPicker(weapon, event) {
 	setTimeout(() => {
 		if (controller.signal.aborted) return;
 		document.addEventListener("pointerdown", (e) => { if (!popover.contains(e.target)) close(); }, { capture: true, signal: controller.signal });
-		document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); }, { signal: controller.signal });
+		document.addEventListener("keydown", (e) => {
+			if (e.key !== "Escape") return;
+			e.preventDefault();
+			e.stopPropagation();
+			close();
+		}, { capture: true, signal: controller.signal });
 	}, 0);
 }
 

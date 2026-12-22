@@ -33,6 +33,8 @@ export const ACTION_HANDLERS = {
 	potion: { run: ({ actor, args: [id] }) => actor.system.usePotion?.(id) },
 
 	"wand-spell": {
+		// The wand is still carried and still holds the spell.
+		exists: ({ actor, args: [wandId, spellUuid] }) => Boolean(actor.items.get(wandId)?.system?.spells?.some((entry) => entry.uuid === spellUuid)),
 		run: ({ actor, args: [wandId, spellUuid], event }) => {
 			const wand = actor.items.get(wandId);
 			return wand ? actor.system.castSpell(spellUuid, { itemUuid: wand.uuid, ...rollInput(event) }) : undefined;

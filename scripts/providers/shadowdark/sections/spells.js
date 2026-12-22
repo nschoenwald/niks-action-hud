@@ -7,11 +7,12 @@ import { ref } from "../../../core/action-ref.js";
 import { createRow, segment } from "../../shared/row-model.js";
 import { spellRow } from "./rows.js";
 import { pane } from "../../shared/drawer-model.js";
+import { safeRows } from "../../shared/safe-rows.js";
+import { safeFromUuidSync } from "../../base.js";
 import { collatorFor } from "../../../core/text.js";
 
 const byName = (a, b) => collatorFor(game.i18n?.lang).compare(a.name, b.name);
 const spellUuidName = (uuid) => (uuid ? uuid.split(".").pop().replace(/-/g, " ") : "Spell");
-const lookup = (uuid) => (uuid ? fromUuidSync(uuid) : null);
 
 function wandRows(wand) {
 	const icon = wand.img || "icons/weapons/wands/wand-gem-violet.webp";
@@ -22,7 +23,7 @@ function wandRows(wand) {
 	}
 	return contained.map((entry) => {
 		const lost = Boolean(entry.lost || broken);
-		const doc = lookup(entry.uuid);
+		const doc = safeFromUuidSync(entry.uuid);
 		return createRow({
 			id: ref.wandSpell(wand.id, entry.uuid),
 			name: `${wand.name}: ${doc?.name || spellUuidName(entry.uuid)}`,
@@ -36,7 +37,7 @@ function wandRows(wand) {
 }
 
 function scrollRow(scroll) {
-	const doc = lookup(scroll.system?.spellUuid);
+	const doc = safeFromUuidSync(scroll.system?.spellUuid);
 	return createRow({
 		id: scroll.id,
 		name: doc?.name ? `${scroll.name}: ${doc.name}` : scroll.name,
@@ -54,18 +55,18 @@ export function buildSpells(actor, menuData) {
 		.filter((item) => item.type === "Spell")
 		.sort(byName);
 
-	if (spells.length) panes.push(pane("all", sd("AllSpells", "All Spells"), spells.map(spellRow)));
+	if (spells.length) panes.push(pane("all", sd("AllSpells", "All Spells"), safeRows(spells, spellRow)));
 
 	const tiers = [...new Set(spells.map((spell) => spell.system?.tier || 1))].sort((a, b) => a - b);
 	for (const tier of tiers) {
-		panes.push(pane(`tier_${tier}`, sd("Tier", "Tier {tier}", { tier }), spells.filter((spell) => (spell.system?.tier || 1) === tier).map(spellRow)));
+		panes.push(pane(`tier_${tier}`, sd("Tier", "Tier {tier}", { tier }), safeRows(spells.filter((spell) => (spell.system?.tier || 1) === tier), spellRow)));
 	}
 
 	const visible = (item) => item.system?.isIdentified || game.user.isGM;
 	const wands = actor.items.filter((item) => item.system?.isWand && visible(item));
 	const scrolls = actor.items.filter((item) => item.system?.isScroll && visible(item));
-	if (wands.length) panes.push(pane("wands", sd("Wands", "Wands"), wands.flatMap(wandRows)));
-	if (scrolls.length) panes.push(pane("scrolls", sd("Scrolls", "Scrolls"), scrolls.map(scrollRow)));
+	if (wands.length) panes.push(pane("wands", sd("Wands", "Wands"), safeRows(wands, wandRows).flat()));
+	if (scrolls.length) panes.push(pane("scrolls", sd("Scrolls", "Scrolls"), safeRows(scrolls, scrollRow)));
 
 	return { title: menuData?.label || game.i18n?.localize?.("NAH.Categories.Spells") || "Spells", panes };
 }

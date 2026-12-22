@@ -47,7 +47,8 @@
 			<img src="{{img}}" alt="{{displayName}}"
 				 {{#if imgStyle}}style="{{imgStyle}}"{{/if}}
 				 data-fallback-step="0"
-				 onerror="window.NikHUD?.handleImageError?.(this, '{{actorImg}}', '{{defaultIcon}}')">
+				 data-fallback-img="{{actorImg}}"
+				 data-fallback-icon="{{defaultIcon}}">
 		</div>
 	</div>
 </div>

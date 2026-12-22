@@ -6,12 +6,17 @@ import { sd } from "../lib/text.js";
 import { createRow, segment } from "../../shared/row-model.js";
 import { lightRow, potionRow, equippedRow, carriedRow } from "./rows.js";
 import { pane } from "../../shared/drawer-model.js";
+import { safeRows } from "../../shared/safe-rows.js";
 
 function coinsRow(coins) {
-	const gold = (coins.gp || 0) + (coins.sp || 0) * 0.1;
+	const { gp = 0, sp = 0, cp = 0 } = coins;
+	// Summed in copper: adding tenths of gold gives results like 1.7000000000000002.
+	const gold = (Number(gp) * 100 + Number(sp) * 10 + Number(cp)) / 100;
 	return createRow({
 		id: "coins-summary",
-		name: sd("Coins", "Coins ({gp} GP, {sp} SP, {cp} CP)", { gp: coins.gp || 0, sp: coins.sp || 0, cp: coins.cp || 0 }),
+		isInfo: true,
+		pinnable: false,
+		name: sd("Coins", "Coins ({gp} GP, {sp} SP, {cp} CP)", { gp, sp, cp }),
 		icon: "icons/commodities/currency/coins-assorted-mix-copper-silver-gold.webp",
 		segments: [segment.label(`${gold} GP`)],
 		description: sd("PurseCurrency", "Purse Currency"),
@@ -35,15 +40,15 @@ export function buildGear(actor, menuData) {
 	const isTreasure = (item) => item.system?.treasure || item.system?.isGem;
 
 	const treasures = physical.filter(isTreasure);
-	const treasureRows = [...(actor.system?.coins ? [coinsRow(actor.system.coins)] : []), ...treasures.map(treasureRow)];
+	const treasureRows = [...(actor.system?.coins ? [coinsRow(actor.system.coins)] : []), ...safeRows(treasures, treasureRow)];
 
 	const panes = [
-		pane("light", sd("LightSources", "Light Sources"), physical.filter((i) => i.system?.light?.isSource).map(lightRow)),
-		pane("potions", sd("Potions", "Potions"), actor.items.filter((i) => i.type === "Potion").map(potionRow)),
-		pane("equipped", sd("Equipped", "Equipped"), physical.filter((i) => i.system?.equipped).map(equippedRow)),
-		pane("carried", sd("Carried", "Carried"), physical.filter((i) => !i.system?.equipped && !isTreasure(i)).map(carriedRow)),
+		pane("light", sd("LightSources", "Light Sources"), safeRows(physical.filter((i) => i.system?.light?.isSource), lightRow)),
+		pane("potions", sd("Potions", "Potions"), safeRows(actor.items.filter((i) => i.type === "Potion"), potionRow)),
+		pane("equipped", sd("Equipped", "Equipped"), safeRows(physical.filter((i) => i.system?.equipped), equippedRow)),
+		pane("carried", sd("Carried", "Carried"), safeRows(physical.filter((i) => !i.system?.equipped && !isTreasure(i)), carriedRow)),
 		pane("treasure", sd("Treasure", "Treasure"), treasureRows),
 	].filter((candidate) => candidate.rows.length);
 
-	return { title: menuData?.label || game.i18n?.localize?.("NAH.Categories.Items") || "Inventory", panes };
+	return { title: menuData?.label || game.i18n?.localize?.("NAH.Categories.Inventory") || "Inventory", panes };
 }

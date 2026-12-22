@@ -92,6 +92,11 @@ export async function useDocument(actor, itemId, event = null) {
 		return actor.system.useAbility(item.uuid, rollOptions);
 	}
 
+	// Armor and shields: put on or take off
+	if (item.type === "Armor" && item.actor === actor) {
+		return flipEquipped(actor, item.id);
+	}
+
 	// Everything else (NPC features, talents, boons, gear): open the item sheet
 	return item.sheet?.render(true);
 }

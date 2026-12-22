@@ -1,6 +1,7 @@
 import { parseRef } from "../core/action-ref.js";
 import { readProfile } from "../core/profile.js";
 import { categoryIdOf, findLayoutEntry } from "../core/category-id.js";
+import { reportOnce } from "../core/report.js";
 import { emptyDrawer } from "./shared/drawer-model.js";
 
 /**
@@ -14,20 +15,16 @@ import { emptyDrawer } from "./shared/drawer-model.js";
 const LEGENDARY = "legendary";
 const FEATURE_IDS = new Set(["features"]);
 
-const toRibbonButton = (category) => ({
+const toRibbonButton = (category, label) => ({
 	id: categoryIdOf(category),
 	sectionId: category.sectionId || null,
-	label: category.label || (category.sectionId === LEGENDARY ? "Legendary" : "Category"),
+	label,
 	icon: category.icon || "fas fa-folder",
 	img: category.img || "",
 });
 
-/** The legendary button an actor with legendary actions gets when its layout has none. */
-const legendaryButton = () => toRibbonButton({
-	sectionId: LEGENDARY,
-	label: game.i18n.localize("NAH.Categories.Legendary") || "Legendary",
-	icon: "fas fa-crown",
-});
+/** The legendary category an actor with legendary actions gets when its layout has none. */
+const LEGENDARY_CATEGORY = Object.freeze({ sectionId: LEGENDARY, icon: "fas fa-crown" });
 
 // ── Provider ────────────────────────────────────────────
 
@@ -36,9 +33,9 @@ const legendaryButton = () => toRibbonButton({
  * (every key optional):
  *
  *   id            game system id
- *   sections      { resolve(actor, sectionId, menuData), starterLayout() }  drawer content
+ *   sections      { resolve(actor, sectionId, menuData), starterLayout(), labelKeyOf(sectionId) }  drawer content
  *   legendary     (actor) => boolean
- *   handlers      { [actionKind]: { run, describe, tooltip } }  system actions (see core/action-ref.js)
+ *   handlers      { [actionKind]: { run, describe, tooltip, exists } }  system actions (see core/action-ref.js)
  *   rollContext   (event) => context handed to handlers as `roll()`
  *   useDocument   (actor, id, event) => run an owned item / uuid (required to use documents)
  *   describe      (actor, id) => favorite look for document ids
@@ -64,16 +61,32 @@ export class BaseProvider {
 		return this.def.sections?.starterLayout?.() ?? [];
 	}
 
+	/** Translation key of a section's own name ("" for unknown sections). */
+	sectionLabelKey(sectionId) {
+		return this.def.sections?.labelKeyOf?.(sectionId) ?? "";
+	}
+
+	/** A section's own name in the player's language. */
+	sectionLabel(sectionId) {
+		const key = this.sectionLabelKey(sectionId);
+		return (key && game.i18n.localize(key)) || this.getStarterLayout().find((entry) => entry.sectionId === sectionId)?.label || "";
+	}
+
+	/** The name a category shows: the one the GM gave it, else its section's own. */
+	categoryLabel(category) {
+		return String(category?.label ?? "").trim() || this.sectionLabel(category?.sectionId) || "Category";
+	}
+
 	/** Ribbon buttons for `actor`: the saved layout (or the starter layout), legendary only when it applies. */
 	listCategories(actor) {
 		const saved = (readProfile().layoutCategories ?? []).filter((entry) => entry?.sectionId);
 		const layout = saved.length ? saved : this.getStarterLayout();
 		const legendary = this.actorHasLegendary(actor);
 
-		const buttons = layout.map(toRibbonButton).filter((button) => legendary || button.sectionId !== LEGENDARY);
+		const buttons = layout.map((entry) => toRibbonButton(entry, this.categoryLabel(entry))).filter((button) => legendary || button.sectionId !== LEGENDARY);
 		if (legendary && !buttons.some((button) => button.sectionId === LEGENDARY)) {
 			const featuresAt = buttons.findIndex((button) => FEATURE_IDS.has(button.sectionId));
-			buttons.splice(featuresAt < 0 ? buttons.length : featuresAt + 1, 0, legendaryButton());
+			buttons.splice(featuresAt < 0 ? buttons.length : featuresAt + 1, 0, toRibbonButton(LEGENDARY_CATEGORY, this.categoryLabel(LEGENDARY_CATEGORY)));
 		}
 		return buttons;
 	}
@@ -83,13 +96,21 @@ export class BaseProvider {
 		const id = String(categoryId ?? "");
 		return findLayoutEntry(readProfile().layoutCategories, id)
 			?? findLayoutEntry(this.getStarterLayout(), id)
-			?? (id === categoryIdOf({ sectionId: LEGENDARY }) ? { sectionId: LEGENDARY, label: "Legendary" } : null);
+			?? (id === categoryIdOf({ sectionId: LEGENDARY }) ? LEGENDARY_CATEGORY : null);
 	}
 
 	/** Drawer payload for a category's system section. */
 	loadDrawerSync(actor, categoryId, category = null) {
 		const source = category ?? this._categorySource(categoryId);
-		return source?.sectionId ? this._systemDrawer(actor, source.sectionId, source) : null;
+		if (!source?.sectionId) return null;
+		const label = this.categoryLabel(source);
+		try {
+			return this._systemDrawer(actor, source.sectionId, { ...source, label });
+		} catch (err) {
+			// One section that cannot be built must not keep the rest of the HUD from showing.
+			reportOnce(`Could not build the "${source.sectionId}" menu`, err);
+			return emptyDrawer(label);
+		}
 	}
 
 	async loadDrawer(actor, categoryId, category = null) {

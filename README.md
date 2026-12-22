@@ -42,6 +42,7 @@ An on-screen action bar for **D&D 5e** and **Shadowdark** in **Foundry VTT v14**
   - 13 themes (12 dark and the light, Greek-inspired Thairesia) and different button shapes.
   - Rename, reorder and re-icon the menu buttons.
   - Hide menus a character doesn't use.
+  - Export your configuration to a file and import it in another world. Files are checked on import: values the HUD can't use are corrected or left out and named in a message.
   - If you use [Carolingian UI](https://foundryvtt.com/packages/crlngn-ui), a matching theme is available.
 
 ---

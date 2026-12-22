@@ -8,7 +8,7 @@ import { createRow } from "../../shared/row-model.js";
 import { emptyDrawer, withOverview } from "../../shared/drawer-model.js";
 import { getAbilityIcon, getSkillIcon, abilityActionName, getToolIcon, shouldShowToolChecks } from "../lib/icons.js";
 import { _getRestStrings } from "../lib/rests.js";
-import { readSetting } from "../../../core/setting-read.js";
+import { readOption } from "../../../core/options.js";
 
 /** Rest entries: bread for a short rest, a sleep bubble for a long rest (Foundry core art). */
 export const REST_ICONS = Object.freeze({
@@ -110,7 +110,7 @@ const ROLL_GROUP_ORDERS = Object.freeze({
 });
 
 function rollGroupOrder() {
-	return ROLL_GROUP_ORDERS[readSetting("dnd5eAbilityOrder")] ?? ROLL_GROUP_ORDERS.savesSkillsChecks;
+	return ROLL_GROUP_ORDERS[readOption("dnd5eAbilityOrder")] ?? ROLL_GROUP_ORDERS.savesSkillsChecks;
 }
 
 /** Drawer payload for the abilities section. */

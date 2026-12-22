@@ -5,7 +5,6 @@
  */
 
 import { bindFavoriteReorder } from "../pins/reorder.js";
-import { readProfile } from "../../core/profile.js";
 import { updateClientStore } from "../../core/client-store.js";
 import { DOM_IDS, MODULE_ID } from "../../core/ids.js";
 import { hudStore } from "../../core/store.js";
@@ -14,22 +13,16 @@ import { setThemeClass } from "../../core/theme-class.js";
 import { armGesture } from "../interaction/pointer-session.js";
 import { openFavoritePicker } from "../pins/picker.js";
 import { dismissDetachedHoverCard } from "../hovercard/hovercard.js";
-const { renderTemplate } = foundry.applications.handlebars;
 import { DRAG_THRESHOLD_PX, HOLD_DRAG_MS, NO_DRAG_SELECTOR, TEMPLATE_DIR, loc } from "./constants.js";
 import { bindRuntime, hud } from "./context.js";
 import { computeLayout, fitToViewport, railSideFor } from "./layout.js";
-import { buildCategoryModels, buildFavoriteModels, buildHeaderModel, favoritesLayoutFor, fitFavoritesRail, fitIdentityName, fitRibbonLabels, placeholderMarkup } from "./models.js";
+import { buildCategoryModels, buildFavoriteModels, buildHeaderModel, favoritesLayout, fitFavoritesRail, fitIdentityName, fitRibbonLabels, placeholderMarkup } from "./models.js";
 import { beginMove, bindResizeHandle } from "./movement.js";
 import { cancelPendingPortraitClick, centerOnToken, createPortraitMenu, schedulePortraitClick } from "./portrait-menu.js";
+import { handleImageError } from "./portrait.js";
 import { triggerTurnAlertIfPending } from "./turn-alert.js";
 
-/**
- * Dock feature: the always-visible HUD strip (identity header, favorites, category ribbon).
- * Owns its rendering, delegated input, drag-to-move and scale gestures. It is driven entirely by
- * the central store and never decides what data the HUD shows.
- */
-
-
+const { renderTemplate } = foundry.applications.handlebars;
 
 let paintSeq = 0;
 
@@ -70,9 +63,8 @@ async function paintDock() {
 		return;
 	}
 
-	const profile = readProfile();
 	const root = ensureDockRoot();
-	const layout = computeLayout(profile);
+	const layout = computeLayout();
 	const { position, zoom, theme, buttonShape } = layout;
 	applySurfaceAlpha(layout.hudOpacity);
 	applyTooltipScale(layout.tooltipScale);
@@ -84,7 +76,7 @@ async function paintDock() {
 	if (buttonShape) root.dataset.buttonShape = buttonShape;
 	else delete root.dataset.buttonShape;
 
-	if (layout.font) root.style.setProperty("--nah-font-family", `'${layout.font}'`);
+	applyFont(root, layout.font);
 	// Fitted against the markup already in the dock (usually the same size), and again below once the
 	// markup changed, so a HUD that has to shrink does not flash at full size on every repaint.
 	fitToViewport(root, zoom, position);
@@ -93,7 +85,7 @@ async function paintDock() {
 	const bar = root.querySelector(`#${DOM_IDS.MENU}`);
 	const handle = root.querySelector(".nah-resize-handle");
 
-	const header = buildHeaderModel(profile);
+	const header = buildHeaderModel();
 	if (!header) {
 		delete root._paintedKey;
 		topStack.innerHTML = "";
@@ -110,7 +102,7 @@ async function paintDock() {
 	Object.assign(header, minimizeButtonModel(layout));
 	triggerTurnAlertIfPending(root, header);
 
-	const favLayout = favoritesLayoutFor(profile);
+	const favLayout = favoritesLayout();
 	const railSide = favLayout === "rail" ? railSideFor(root) : "";
 	const [bannerMarkup, railHtml, ribbonHtml] = await Promise.all([
 		renderTemplate(`${TEMPLATE_DIR}/dock-header.hbs`, header),
@@ -164,7 +156,6 @@ export function repaintDock() {
 	return paintDock();
 }
 
-/** Apply theme/scale/font changes from the settings panel without a full repaint. */
 /** Panels, buttons and tooltips all read this one value (see themes/engine.css). */
 function applySurfaceAlpha(percent) {
 	document.documentElement.style.setProperty("--nah-surface-alpha", `${percent}%`);
@@ -174,13 +165,20 @@ function applyTooltipScale(percent) {
 	document.documentElement.style.setProperty("--nah-tooltip-scale", `${percent}`);
 }
 
+/** Draw the dock in `font`, or in the theme's own font when it is empty. */
+function applyFont(root, font) {
+	if (font) root.style.setProperty("--nah-font-family", `'${font}'`);
+	else root.style.removeProperty("--nah-font-family");
+}
+
+/** Apply theme/scale/font changes from the settings panel without a full repaint. */
 export function pushPreview(data) {
 	const root = document.getElementById(DOM_IDS.DOCK);
 	if (!root || !data) return;
 	if (data.hudOpacity !== undefined) applySurfaceAlpha(data.hudOpacity);
 	if (data.tooltipScale !== undefined) applyTooltipScale(data.tooltipScale);
 	if (data.theme) setThemeClass(root, data.theme);
-	if (data.font) root.style.setProperty("--nah-font-family", `'${data.font}'`);
+	if (data.font !== undefined) applyFont(root, data.font);
 }
 
 // ── Minimize ────────────────────────────────────────────
@@ -302,6 +300,11 @@ function bindDockInput(root) {
 		if (!el || el.closest(`#${DOM_IDS.DRAWER_SLOT}`)) return;
 		await CLICK_ACTIONS[el.dataset.action]?.(el, event);
 	});
+
+	// A portrait that cannot be loaded falls back to other art ("error" does not bubble, so it is captured).
+	root.addEventListener("error", (event) => {
+		if (event.target.matches?.("img[data-fallback-step]")) handleImageError(event.target);
+	}, true);
 
 	root.addEventListener("dblclick", (event) => {
 		if (!event.target.closest(".nah-portrait-frame[data-action]")) return;
