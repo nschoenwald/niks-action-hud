@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.25.4] - 2027-01-01
+### Changed
+- **Sections below each other**: In compact menus with two columns, the sections (such as spell levels) are now always listed from top to bottom, each with its entries side by side below its heading. Before, the list ran down the left column and continued in the right one. Menus can get a bit taller for this.
+
 ## [14.25.3] - 2027-01-01
 ### Changed
 - **Stars on favorites**: Actions you have added to your favorites now always show their star in the menus, without a circle around it so the list stays calm. On all other actions, the star still only appears when you hover the row.

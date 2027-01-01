@@ -9,7 +9,7 @@ import { DRAWER_WIDTH } from "../dock/constants.js";
 /** Sizes in the dock's CSS pixels; `row` and `heading` match styles/drawer.css (full rows are an average). */
 const SHAPES = Object.freeze({
 	full: { wide: 664, maxHeight: 482, row: 57, heading: 36 },
-	compact: { wide: 580, maxHeight: 760, row: 30, heading: 28 },
+	compact: { wide: 580, maxHeight: 820, row: 30, heading: 28 },
 	icons: { maxHeight: 760 },
 });
 const SIDE_NAV_WIDTH = 96;
@@ -30,26 +30,9 @@ export function groupRows(rows) {
 	return groups;
 }
 
-const listHeight = (rows, shape) => rows.reduce((sum, row) => sum + (isHeading(row) ? shape.heading : shape.row), 0);
-
-/** How much shorter (in pixels) the drawer must get before a group is cut to even out the columns. */
-const CUT_GROUP_FROM = 90;
-
-/**
- * Split compact rows into two columns of about the same height, in order. Groups stay whole unless that leaves
- * one column much longer (18 skills); then the group runs on in the second column.
- */
-export function splitColumns(rows) {
-	const taller = (cut) => Math.max(listHeight(rows.slice(0, cut), SHAPES.compact), listHeight(rows.slice(cut), SHAPES.compact));
-	// On a tie the later cut wins, so the first column is the longer one.
-	const best = (cuts) => cuts.reduce((chosen, cut) => (taller(cut) <= taller(chosen) ? cut : chosen), rows.length);
-	const indexes = rows.map((_row, index) => index).slice(1);
-	const betweenGroups = best(indexes.filter((index) => isHeading(rows[index])));
-	// Never right after a heading, which would be left alone at the end of the first column.
-	const anywhere = best(indexes.filter((index) => !isHeading(rows[index - 1])));
-	const cut = taller(betweenGroups) - taller(anywhere) >= CUT_GROUP_FROM ? anywhere : betweenGroups;
-	return [rows.slice(0, cut), rows.slice(cut)];
-}
+/** Height of a list. Sections are stacked; in two columns, each one's entries fill them line by line. */
+const listHeight = (rows, shape, columns = 1) => groupRows(rows).reduce(
+	(sum, group) => sum + (group.heading ? shape.heading : 0) + Math.ceil(group.rows.length / columns) * shape.row, 0);
 
 /**
  * @param {object} options
@@ -73,7 +56,7 @@ export function arrangeDrawer({ density, panes, nav, room }) {
 	if (density === "compact" && hasOverview) {
 		const rows = panes[0].rows;
 		if (listHeight(rows, shape) <= listRoom) return result(1, true);
-		if (shape.wide <= room.width && splitColumns(rows).every((column) => listHeight(column, shape) <= listRoom)) return result(2, true, shape.wide);
+		if (shape.wide <= room.width && listHeight(rows, shape, 2) <= listRoom) return result(2, true, shape.wide);
 	}
 
 	// Decided by the longest pane, so the drawer keeps its width while the player switches tabs.

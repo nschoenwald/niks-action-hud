@@ -684,21 +684,6 @@ body.crlngn-ui.theme-light .theme-carolingian .nah-act-badge {
 	grid-column: 1 / -1;
 }
 
-.nah-row-columns {
-	display: flex;
-	align-items: stretch;
-	min-height: 100%;
-}
-
-.nah-row-column {
-	flex: 1 1 0;
-	min-width: 0;
-}
-
-.nah-row-column + .nah-row-column {
-	border-left: 1px solid var(--nah-veil-line);
-}
-
 /* Compact headings and rows have fixed heights (SHAPES.compact), so the drawer knows what fits. */
 .nah-drawer-pane:is([data-density="compact"], [data-density="icons"]) .nah-scroller {
 	padding-block: var(--nah-space-2);

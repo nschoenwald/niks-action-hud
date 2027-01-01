@@ -6,7 +6,7 @@ import { escapeHtml } from "../../core/escape.js";
 import { iconMarkup } from "../../core/icon-source.js";
 import { isHeading } from "../../providers/shared/drawer-model.js";
 import { SEGMENT_KINDS } from "../../providers/shared/row-model.js";
-import { groupRows, splitColumns } from "./arrange.js";
+import { groupRows } from "./arrange.js";
 import { compactTagsMarkup, offActionMarkup, renderCompactSegments, renderSegments, renderUses } from "./segments.js";
 
 const loc = (key, fallback = "") => game.i18n?.localize?.(`NAH.${key}`) || fallback;
@@ -198,7 +198,6 @@ export function renderRows(items, favorites = [], { density = "full", columns = 
 	const entry = density === "compact" ? compactRowMarkup : rowMarkup;
 	const list = (rows) => rows.map((item) => (isHeading(item) ? headingMarkup(item) : entry(item, pinnedIds))).join("");
 	if (columns < 2) return list(items);
-	// Full rows usually scroll, so they read line by line; compact ones mostly fit and run down each column.
-	if (density === "full") return `<div class="nah-row-grid">${list(items)}</div>`;
-	return `<div class="nah-row-columns">${splitColumns(items).map((rows) => `<div class="nah-row-column">${list(rows)}</div>`).join("")}</div>`;
+	// Sections stay below each other, and their entries read line by line.
+	return `<div class="nah-row-grid">${list(items)}</div>`;
 }
