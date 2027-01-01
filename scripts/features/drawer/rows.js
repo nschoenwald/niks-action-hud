@@ -7,7 +7,7 @@ import { iconMarkup } from "../../core/icon-source.js";
 import { isHeading } from "../../providers/shared/drawer-model.js";
 import { SEGMENT_KINDS } from "../../providers/shared/row-model.js";
 import { groupRows, splitColumns } from "./arrange.js";
-import { offActionMarkup, renderCompactSegments, renderSegments, renderUses } from "./segments.js";
+import { compactTagsMarkup, offActionMarkup, renderCompactSegments, renderSegments, renderUses } from "./segments.js";
 
 const loc = (key, fallback = "") => game.i18n?.localize?.(`NAH.${key}`) || fallback;
 
@@ -151,7 +151,7 @@ function compactRowMarkup(item, pinnedIds) {
 	const icon = iconMarkup(item.icon || FALLBACK_ICON, { imageClass: "nah-row-thumb nah-item-icon-img", iconClass: "nah-item-icon-fa" });
 	const meta = [
 		item.isAbilityRoll ? `${rollModeMarkup(item)}${proficiencyMarkup(item)}` : "",
-		renderCompactSegments(item.segments),
+		item.tagsOnly ? compactTagsMarkup(item.segments) : renderCompactSegments(item.segments),
 		item.uses ? `<span class="nah-item-uses">${renderUses(item.uses)}</span>` : "",
 		item.modifier ? `<span class="nah-roll-mod font-bold">${escapeHtml(item.modifier)}</span>` : "",
 	].join("");

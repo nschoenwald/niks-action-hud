@@ -294,13 +294,12 @@
 	border-left: 2px solid transparent;
 	background: transparent;
 	font-size: 0.95em;
-	transition: background var(--nah-dur-fast) ease, border-color var(--nah-dur-fast) ease, transform var(--nah-dur-fast) ease;
+	transition: background var(--nah-dur-fast) ease, border-color var(--nah-dur-fast) ease;
 }
 
 [class*="theme-"] .nah-row-entry:hover {
 	border-left-color: var(--ph-accent);
 	background: linear-gradient(90deg, var(--ph-tint), transparent 85%);
-	transform: translateX(3px);
 }
 
 [class*="theme-"] .nah-row-entry .nah-font-display {

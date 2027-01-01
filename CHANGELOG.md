@@ -2,6 +2,14 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.25.2] - 2027-01-01
+### Changed
+- **Compact spell rows (D&D 5e)**: In the Spells menu, compact rows now only show the C (concentration) and R (ritual) tags and any limited uses, so the list is easier to read. Damage, range and the other details are in the hover card and in full rows. Cantrips in the Attacks menu still show their damage and attack bonus.
+- **Star for favorites**: The star now has a fixed place at the right edge of each row. Long names in compact rows may be cut off a little earlier.
+
+### Fixed
+- **Buttons no longer move away**: Hovering a row no longer shifts its buttons and details to the side. Before, a click on **Equip** could hit the star and favorite the item instead. The star also no longer stays visible after you clicked something in a row.
+
 ## [14.25.1] - 2027-01-01
 ### Added
 - **Cantrips in the Attacks menu (D&D 5e)**: Cantrips that deal damage, such as *Fire Bolt* or *Toll the Dead*, are now listed in the Attacks menu below the weapons, with their damage and attack bonus. They are still in the Spells menu too.

@@ -77,6 +77,7 @@ export const segment = Object.freeze({
 
 /**
  * Build a drawer row. Empty optional fields are omitted so snapshots show only real data.
+ * The extra `tagsOnly` limits a compact row to its concentration and ritual tags (see `compactTagsMarkup`).
  * @param {{ id: string, name: string, icon?: string, modifier?: string, uses?: string, segments?: object[] }} fields
  */
 export function createRow({ id, name, icon, modifier, uses, segments, ...extra }) {

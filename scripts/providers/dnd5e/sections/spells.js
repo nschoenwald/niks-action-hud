@@ -233,6 +233,7 @@ function spellRow(spell, actor, hasPact, listing, attack = null) {
 		sourceImg: source.img,
 		sourceId: source.id,
 		subtleInfo: true,
+		...(attack ? {} : { tagsOnly: true }),
 		isUnpreparedRitual: flags.isUnpreparedRitual,
 		isUnprepared: unprepared,
 		description: spell.system.description?.value ?? "",

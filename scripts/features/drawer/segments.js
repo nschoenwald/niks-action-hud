@@ -174,6 +174,10 @@ export function offActionMarkup(segments = []) {
 	return seg ? activationMarkup(seg) : "";
 }
 
+/** A compact spell row's details: only whether it needs concentration and whether it is a ritual. */
+export const compactTagsMarkup = (segments = []) =>
+	segments.filter((seg) => seg.kind === SEGMENT_KINDS.TAG && ["conc", "ritual"].includes(seg.variant)).map(tagMarkup).join("");
+
 /** The right-hand side of a compact row: what differs from a plain action, one key fact, and the row's controls. */
 export function renderCompactSegments(segments = []) {
 	const isSingle = (seg) => seg.kind === SEGMENT_KINDS.QUANTITY && Number(seg.value) === 1;
