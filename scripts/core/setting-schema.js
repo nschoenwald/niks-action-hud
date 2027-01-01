@@ -12,7 +12,7 @@
  *   key       the registered setting key, or the flat profile key
  *   type      "boolean" | "number" | "string"
  *   group     "appearance" or "behavior" (which panel list the option belongs to)
- *   scope     "client" (each user has their own value) or "world" (GM-managed)
+ *   scope     "client" (kept in the browser), "user" (kept per user on the server) or "world" (GM-managed)
  *   registered  a Foundry setting of its own, named NAH.Settings.<label>
  *   label     i18n stem: NAH.Settings.<label>.Name / .Hint / .<choice leaf> (also used by the panel)
  *   lock      the settings-locks module may lock it
@@ -29,6 +29,7 @@ export const DEFAULT_HIDDEN_ACTOR_TYPES = "encounter,group,vehicle";
 const option = (key, type, fallback, group, extra = {}) => ({ key, type, default: fallback, group, ...extra });
 
 const client = (extra) => ({ registered: true, scope: "client", refresh: true, ...extra });
+const perUser = (extra) => ({ registered: true, scope: "user", refresh: true, ...extra });
 const world = (extra) => ({ registered: true, scope: "world", ...extra });
 
 export const SETTING_SCHEMA = Object.freeze([
@@ -48,6 +49,7 @@ export const SETTING_SCHEMA = Object.freeze([
 	option("hideEmptyDrawers", "boolean", true, "behavior", client({ label: "HideEmptyDrawers", lock: true })),
 	option("fadeWhenIdle", "boolean", true, "behavior", client({ label: "InterfaceFading", lock: true })),
 	option("drawerSide", "string", "auto", "behavior", client({ label: "SubmenuSide", lock: true, choices: { auto: "Auto", left: "Left", right: "Right" } })),
+	option("menuDensity", "string", "compact", "behavior", perUser({ label: "MenuDensity", lock: true, choices: { full: "Full", compact: "Compact", icons: "Icons" } })),
 	option("favoritesLayout", "string", "rail", "behavior", client({ label: "FavoritesLayout", lock: true, choices: { rail: "Rail", top: "Top" } })),
 	option("minimizeButton", "boolean", false, "behavior", client({ label: "MinimizeButton", lock: true })),
 	option("scaleWithWindow", "boolean", true, "behavior", client({ label: "ScaleWithWindow", lock: true })),

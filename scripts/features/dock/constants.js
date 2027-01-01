@@ -19,6 +19,10 @@ export const DRAG_THRESHOLD_PX = 6;
 export const TOP_RAIL_MIN_COLUMNS = 6;
 export const PORTRAIT_OVERHANG_PX = 28;
 export const RAIL_COLUMNS = 2;
-export const DRAWER_WIDTH = 360;
+/** Width of a drawer with one column. */
+export const DRAWER_WIDTH = 426;
+/** Gap between dock and drawer, and the room the favorites rail takes up beside the dock (--nah-drawer-gap, --nah-rail-room). */
+export const DRAWER_GAP = 12;
+export const RAIL_ROOM = 56;
 export const DRAWER_EDGE_CLEARANCE = 20;
 export const NO_DRAG_SELECTOR = `#${DOM_IDS.DRAWER_SLOT}, .nah-drawer-pane, .nah-resize-handle, .nah-turn-pass, .nah-minimize-btn, .nah-favorites-rail, input, textarea, select`;

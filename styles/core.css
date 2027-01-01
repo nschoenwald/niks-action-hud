@@ -116,7 +116,7 @@ body.nah-canvas-workflow :is(#nah-dock, #nah-tooltip, .nah-fav-picker, .nah-ammo
 	z-index: 1;
 	display: none;
 	flex-direction: column;
-	inline-size: var(--nah-drawer-width, 360px);
+	inline-size: var(--nah-drawer-width, 426px);
 	pointer-events: auto;
 }
 

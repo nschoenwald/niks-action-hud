@@ -193,6 +193,13 @@
         "Left": "Links",
         "Right": "Rechts"
       },
+      "MenuDensity": {
+        "Name": "Menüeinträge",
+        "Hint": "Wie Einträge im geöffneten Menü angezeigt werden: volle Zeilen mit allen Details, kompakte Zeilen, von denen mehr auf einmal hineinpassen, oder nur Symbole. Die Schaltflächen im Kopf des Menüs ändern dieselbe Einstellung.",
+        "Full": "Volle Zeilen",
+        "Compact": "Kompakte Zeilen",
+        "Icons": "Nur Symbole"
+      },
       "FavoritesLayout": {
         "Name": "Favoriten-Layout",
         "Hint": "Vertikale Leiste seitlich vom HUD oder horizontale Leiste über dem HUD.",
@@ -490,8 +497,10 @@
       },
       "Scope": {
         "ClientTitle": "Gilt nur für diesen Browser",
+        "UserTitle": "Gilt für dich in dieser Welt, in jedem Browser",
         "WorldTitle": "Gilt für alle Spieler am Tisch",
         "Client": "CLIENT",
+        "User": "BENUTZER",
         "World": "WELT"
       },
       "Nav": {

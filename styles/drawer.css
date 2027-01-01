@@ -4,8 +4,8 @@
 .nah-drawer-pane {
 	display: flex;
 	flex-flow: column nowrap;
-	width: 380px;
-	max-height: 520px;
+	width: 100%;
+	max-height: var(--nah-drawer-height, 482px);
 	overflow: hidden;
 	box-sizing: border-box;
 }
@@ -622,4 +622,270 @@ body.crlngn-ui.theme-light .theme-carolingian .nah-act-badge {
 	font-size: 0.85em;
 	font-variant-numeric: tabular-nums;
 	letter-spacing: 0;
+}
+
+
+/* ==========================================================================
+   Density: compact rows, two columns and icons (layout from features/drawer/arrange.js)
+   ========================================================================== */
+.nah-density-switch {
+	display: inline-flex;
+	margin-inline-end: var(--nah-space-3);
+	border: 1px solid var(--ph-line, var(--nah-veil-line));
+	border-radius: min(var(--ph-r, 4px), 6px);
+	overflow: hidden;
+}
+
+.nah-drawer-pane .nah-density-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 22px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--ph-ink-2, var(--nah-text-secondary));
+	font-size: 12px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.nah-drawer-pane .nah-density-btn:is(:hover, :focus-visible) {
+	background: var(--ph-tint-strong, var(--nah-veil-3));
+	color: var(--ph-ink, var(--nah-text-primary));
+}
+
+.nah-drawer-pane .nah-density-btn:focus-visible {
+	outline: 2px solid var(--ph-accent, currentColor);
+	outline-offset: -2px;
+}
+
+.nah-drawer-pane .nah-density-btn.active {
+	background: var(--ph-accent, var(--nah-accent));
+	color: var(--ph-bg, #101010);
+}
+
+.nah-drawer-pane .nah-density-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.nah-row-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nah-row-grid > .nah-group-heading {
+	grid-column: 1 / -1;
+}
+
+.nah-row-columns {
+	display: flex;
+	align-items: stretch;
+	min-height: 100%;
+}
+
+.nah-row-column {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.nah-row-column + .nah-row-column {
+	border-left: 1px solid var(--nah-veil-line);
+}
+
+/* Compact headings and rows have fixed heights (SHAPES.compact), so the drawer knows what fits. */
+.nah-drawer-pane:is([data-density="compact"], [data-density="icons"]) .nah-scroller {
+	padding-block: var(--nah-space-2);
+	box-sizing: border-box;
+}
+
+.nah-drawer-pane:is([data-density="compact"], [data-density="icons"]) .nah-group-heading {
+	height: 24px;
+	margin: 2px 0;
+	padding-block: 0;
+	box-sizing: border-box;
+	font-size: 0.8em;
+	white-space: nowrap;
+}
+
+.nah-drawer-pane .nah-row-entry.nah-line-item {
+	--nah-fav-room: 26px;
+	gap: 8px;
+	height: 30px;
+	padding: 0 10px;
+	font-size: 0.88em;
+}
+
+.nah-drawer-pane .nah-line-item .nah-item-icon-box,
+.nah-drawer-pane .nah-line-item .nah-row-thumb {
+	width: 22px !important;
+	height: 22px !important;
+	min-width: 22px !important;
+	min-height: 22px !important;
+	max-width: 22px !important;
+	max-height: 22px !important;
+}
+
+.nah-drawer-pane .nah-line-item .nah-row-body {
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.nah-drawer-pane .nah-line-item .nah-item-name {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.nah-drawer-pane .nah-line-item .nah-one-line-meta {
+	gap: 6px;
+	min-width: 0;
+}
+
+.nah-drawer-pane .nah-line-item .nah-meta-line {
+	margin-left: 0;
+	font-size: 0.9em;
+	letter-spacing: 0;
+}
+
+.nah-drawer-pane .nah-line-item .nah-roll-mod {
+	min-width: 20px;
+}
+
+.nah-drawer-pane .nah-line-item .nah-pin-toggle {
+	right: 4px;
+}
+
+/* The ammunition's name and the +/− buttons need a full row; the icon, count and picker stay. */
+.nah-drawer-pane .nah-line-item .nah-ammo-bar {
+	margin-top: 0;
+}
+
+.nah-drawer-pane .nah-line-item :is(.nah-ammo-name, .nah-ammo-btn.is-minus, .nah-ammo-btn.is-plus) {
+	display: none;
+}
+
+/* Icons: one line per group, its heading on the left. */
+.nah-tile-group {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 3px 10px;
+	box-sizing: border-box;
+}
+
+.nah-drawer-pane .nah-tile-group .nah-group-heading {
+	flex: 0 0 92px;
+	flex-flow: column nowrap;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 4px;
+	height: auto;
+	min-width: 0;
+	padding: 2px 0 2px 6px;
+	border-left-width: 2px;
+	background: none;
+	font-size: 0.74em;
+	letter-spacing: 0;
+	white-space: normal;
+}
+
+.nah-tile-group .nah-group-heading > span:not(.nah-slot-pips) {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.nah-tile-group .nah-group-heading > :is(i, img, .glyph) {
+	display: none;
+}
+
+.nah-tile-group .nah-slot-pips {
+	margin-inline-start: 0;
+}
+
+.nah-tiles {
+	display: flex;
+	flex: 1 1 0;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+}
+
+.nah-tiles > .nah-line-item {
+	flex-basis: 100%;
+}
+
+.nah-tile-entry {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	box-sizing: border-box;
+	border: 1px solid var(--ph-line, var(--nah-veil-line));
+	border-radius: min(var(--ph-r, 4px), 6px);
+	background: var(--ph-raised, var(--nah-veil-2));
+	cursor: pointer;
+}
+
+.nah-tile-entry:hover {
+	border-color: var(--ph-accent, var(--nah-accent));
+	box-shadow: 0 0 0 1px var(--ph-accent, var(--nah-accent));
+}
+
+.nah-tile-entry .nah-tile-img {
+	width: 100%;
+	height: 100%;
+	border: 0;
+	border-radius: inherit;
+	object-fit: cover;
+}
+
+.nah-tile-entry .nah-tile-glyph {
+	color: var(--ph-accent, currentColor);
+	font-size: 20px;
+}
+
+.nah-tile-entry.is-favorite::before {
+	top: 4px;
+	bottom: 4px;
+	z-index: 1;
+}
+
+.nah-tile-entry.is-unprepared {
+	opacity: 0.6;
+}
+
+.nah-tile-entry .nah-act-badge {
+	position: absolute;
+	top: -3px;
+	right: -3px;
+	min-width: 16px;
+	height: 14px;
+	padding: 0 3px;
+	font-size: 9px;
+}
+
+.nah-tile-count {
+	position: absolute;
+	right: 1px;
+	bottom: 1px;
+	max-width: 38px;
+	padding: 1.5px 3.5px;
+	overflow: hidden;
+	border-radius: var(--nah-radius-sm);
+	background: rgb(10 14 20 / 0.88);
+	color: #e6ebf0;
+	font: 700 10px/1 system-ui, sans-serif;
+	white-space: nowrap;
+	pointer-events: none;
 }

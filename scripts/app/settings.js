@@ -38,7 +38,9 @@ function registerOption(spec) {
 		default: defaultOf(spec),
 		...(choices && { choices }),
 		...(spec.range && { range: spec.range }),
-		onChange: () => {
+		onChange: (_value, _options, userId) => {
+			// Foundry reports a user's own setting to every connected client.
+			if (spec.scope === "user" && userId !== game.userId) return;
 			if (spec.refresh) hud.requestRefresh();
 		},
 	});

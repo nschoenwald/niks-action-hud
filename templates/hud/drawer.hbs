@@ -1,4 +1,4 @@
-<div class="nah-drawer-pane nah-drawer-shell{{#if sideNav}} has-sidebar{{/if}}" data-category="{{categoryId}}">
+<div class="nah-drawer-pane nah-drawer-shell{{#if sideNav}} has-sidebar{{/if}}" data-category="{{categoryId}}" data-density="{{density}}" data-columns="{{columns}}">
 	{{#if sideNav}}
 		<aside class="nah-rail-pane custom-scrollbar" aria-label="Category Navigation">
 			{{#each links}}
@@ -26,6 +26,13 @@
 					<i class="{{icon}}" aria-hidden="true"></i>
 				</button>
 				{{/each}}
+				<div class="nah-density-switch" role="group" aria-label="{{localize 'NAH.Settings.MenuDensity.Name'}}">
+					{{#each densities}}
+					<button type="button" class="nah-density-btn{{#if active}} active{{/if}}" data-action="set-density" data-density="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" title="{{title}}" aria-label="{{title}}"{{#if disabled}} disabled{{/if}}>
+						<i class="{{icon}}" aria-hidden="true"></i>
+					</button>
+					{{/each}}
+				</div>
 				<button type="button" class="nah-drawer-close" data-action="close-drawer" title="{{localize 'NAH.UI.CloseDrawer'}}">
 					<i class="fas fa-times"></i>
 				</button>

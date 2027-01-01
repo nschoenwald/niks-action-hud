@@ -193,6 +193,13 @@
         "Left": "Left",
         "Right": "Right"
       },
+      "MenuDensity": {
+        "Name": "Menu Entries",
+        "Hint": "How entries are shown in the open menu: full rows with all details, compact rows that fit more at once, or icons only. The buttons in the menu's header change the same setting.",
+        "Full": "Full rows",
+        "Compact": "Compact rows",
+        "Icons": "Icons only"
+      },
       "FavoritesLayout": {
         "Name": "Favorites Bar Layout",
         "Hint": "Vertical rail at the side of the HUD, or a horizontal bar above it.",
@@ -490,8 +497,10 @@
       },
       "Scope": {
         "ClientTitle": "Applies to this browser only",
+        "UserTitle": "Applies to you in this world, in every browser",
         "WorldTitle": "Applies to every player at the table",
         "Client": "CLIENT",
+        "User": "USER",
         "World": "WORLD"
       },
       "Nav": {

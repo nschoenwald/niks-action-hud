@@ -425,7 +425,7 @@
 	transition: background-color var(--nah-dur-fast) ease, border-color var(--nah-dur-fast) ease, color var(--nah-dur-fast) ease;
 }
 
-.nah-inventory-equip-toggle.is-active {
+.nah-inventory-equip-toggle.is-equipped {
 	--nah-equip-ink: var(--nah-accent-secondary);
 	border-style: solid;
 	background: color-mix(in srgb, var(--nah-accent-secondary) 22%, transparent);
@@ -436,7 +436,7 @@
 	background: color-mix(in srgb, var(--nah-equip-ink) 14%, transparent);
 }
 
-.nah-inventory-equip-toggle.is-active:hover {
+.nah-inventory-equip-toggle.is-equipped:hover {
 	background: color-mix(in srgb, var(--nah-accent-secondary) 32%, transparent);
 }
 

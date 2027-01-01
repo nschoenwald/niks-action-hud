@@ -3,7 +3,7 @@
 import { activeTheme, readOption } from "../../core/options.js";
 import { readProfile } from "../../core/profile.js";
 import { defaultDockPosition, chooseDrawerSide, cornerEdges, readDockPosition } from "./geometry.js";
-import { REFERENCE_AREA, WINDOW_FACTOR_RANGE, DRAWER_EDGE_CLEARANCE, DRAWER_WIDTH, VIEWPORT_MARGIN_PX, MIN_FIT_ZOOM } from "./constants.js";
+import { REFERENCE_AREA, WINDOW_FACTOR_RANGE, DRAWER_EDGE_CLEARANCE, DRAWER_GAP, DRAWER_WIDTH, PORTRAIT_OVERHANG_PX, RAIL_ROOM, VIEWPORT_MARGIN_PX, MIN_FIT_ZOOM } from "./constants.js";
 import { readSetting } from "../../core/setting-read.js";
 
 // ── Layout (position, scale, theme) ─────────────────────
@@ -131,17 +131,39 @@ export function inwardSideFor(root) {
 	return rect.left + rect.width / 2 <= canvasMidpoint() ? "right" : "left";
 }
 
-/** Which side of the dock the drawer opens on, from the configured preference and the dock's on-screen position. */
-export function resolveDrawerSide(root) {
+/** Screen width free for a drawer on each side of the dock, without the gap, the portrait and the favorites rail. */
+function drawerRoomBeside(root) {
 	const rect = root.getBoundingClientRect();
+	const zoom = currentZoom(root);
+	const reserved = (side) => (DRAWER_GAP + PORTRAIT_OVERHANG_PX + (root.dataset.railSide === side ? RAIL_ROOM : 0)) * zoom;
+	return { left: rect.left - reserved("left"), right: window.innerWidth - rect.right - reserved("right") };
+}
+
+/**
+ * Which side of the dock the drawer opens on, from the configured preference and the dock's on-screen position.
+ * Decided for the drawer's basic width, so every menu opens on the same side; a wider one only widens there.
+ */
+export function resolveDrawerSide(root) {
+	const room = drawerRoomBeside(root);
 	return chooseDrawerSide({
 		forced: readOption("drawerSide"),
 		preferred: inwardSideFor(root),
-		roomLeft: rect.left,
-		roomRight: window.innerWidth - rect.right,
+		roomLeft: room.left,
+		roomRight: room.right,
 		drawerWidth: DRAWER_WIDTH * currentZoom(root),
 		edgeGap: DRAWER_EDGE_CLEARANCE,
 	});
+}
+
+/** The largest drawer that fits beside the dock, in the dock's own CSS pixels. */
+export function drawerRoom(root) {
+	const rect = root.getBoundingClientRect();
+	const zoom = currentZoom(root);
+	const below = window.innerHeight - rect.top;
+	return {
+		width: (drawerRoomBeside(root)[resolveDrawerSide(root)] - DRAWER_EDGE_CLEARANCE) / zoom,
+		height: (Math.max(below, rect.bottom) - DRAWER_EDGE_CLEARANCE) / zoom,
+	};
 }
 
 /** The rail sits on the inward side of the dock (see `inwardSideFor`). */

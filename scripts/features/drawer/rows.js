@@ -5,7 +5,9 @@
 import { escapeHtml } from "../../core/escape.js";
 import { iconMarkup } from "../../core/icon-source.js";
 import { isHeading } from "../../providers/shared/drawer-model.js";
-import { renderSegments, renderUses } from "./segments.js";
+import { SEGMENT_KINDS } from "../../providers/shared/row-model.js";
+import { groupRows, splitColumns } from "./arrange.js";
+import { offActionMarkup, renderCompactSegments, renderSegments, renderUses } from "./segments.js";
 
 const loc = (key, fallback = "") => game.i18n?.localize?.(`NAH.${key}`) || fallback;
 
@@ -88,21 +90,27 @@ function rollModeMarkup(item) {
 	return `<span class="nah-roll-mode ${cls}" title="${label}" aria-label="${label}">${letter}</span>`;
 }
 
+/** Status classes of an entry, whatever its layout. */
+const statusClasses = (item, isPinned) => [
+	item.isDepleted && "is-exhausted",
+	item.isUnpreparedRitual && "is-ritual",
+	item.isUnprepared && "is-unprepared",
+	isPinned && "is-favorite",
+	item.isInfo && "is-info",
+].filter(Boolean).join(" ");
+
+const isPinnedRow = (item, pinnedIds) => pinnedIds.has(item.id) && item.pinnable !== false;
+const FALLBACK_ICON = "icons/svg/item-bag.svg";
+
 /** One entry row. Three layouts: ability-style roll, passive feature, and the standard two-line card. */
 function rowMarkup(item, pinnedIds) {
-	const isPinned = pinnedIds.has(item.id) && item.pinnable !== false;
+	const isPinned = isPinnedRow(item, pinnedIds);
 	const pin = pinButtonMarkup(item, isPinned);
-	const icon = iconMarkup(item.icon || "icons/svg/item-bag.svg", {
+	const icon = iconMarkup(item.icon || FALLBACK_ICON, {
 		imageClass: "nah-row-thumb nah-item-icon-img",
 		iconClass: "nah-item-icon-fa",
 	});
-	const status = [
-		item.isDepleted && "is-exhausted",
-		item.isUnpreparedRitual && "is-ritual",
-		item.isUnprepared && "is-unprepared",
-		isPinned && "is-favorite",
-		item.isInfo && "is-info",
-	].filter(Boolean).join(" ");
+	const status = statusClasses(item, isPinned);
 	const name = `<span class="nah-item-name nah-font-display">${escapeHtml(item.name)}</span>`;
 	const uses = item.uses ? `<span class="nah-item-uses">${renderUses(item.uses)}</span>` : "";
 
@@ -137,13 +145,60 @@ function rowMarkup(item, pinnedIds) {
 		</div>`;
 }
 
+/** One entry on a single line: small icon, name, one key fact and the row's controls. */
+function compactRowMarkup(item, pinnedIds) {
+	const isPinned = isPinnedRow(item, pinnedIds);
+	const icon = iconMarkup(item.icon || FALLBACK_ICON, { imageClass: "nah-row-thumb nah-item-icon-img", iconClass: "nah-item-icon-fa" });
+	const meta = [
+		item.isAbilityRoll ? `${rollModeMarkup(item)}${proficiencyMarkup(item)}` : "",
+		renderCompactSegments(item.segments),
+		item.uses ? `<span class="nah-item-uses">${renderUses(item.uses)}</span>` : "",
+		item.modifier ? `<span class="nah-roll-mod font-bold">${escapeHtml(item.modifier)}</span>` : "",
+	].join("");
+	return `
+		<div class="nah-action-card nah-row-entry nah-line-item ${statusClasses(item, isPinned)}" ${rowDataAttrs(item)}>
+			<div class="nah-item-icon-box">${icon}</div>
+			<div class="nah-row-body">
+				<span class="nah-item-name nah-font-display">${escapeHtml(item.name)}</span>
+				<div class="nah-one-line-meta">${meta}${pinButtonMarkup(item, isPinned)}</div>
+			</div>
+		</div>`;
+}
+
+/** One entry as an icon. Its name is in the hover card; the corner shows uses, a roll's modifier or the stack size. */
+function tileMarkup(item, pinnedIds) {
+	if (item.isInfo) return compactRowMarkup(item, pinnedIds);
+	const icon = iconMarkup(item.icon || FALLBACK_ICON, { imageClass: "nah-tile-img", iconClass: "nah-tile-glyph" });
+	const quantity = item.segments?.find((seg) => seg.kind === SEGMENT_KINDS.QUANTITY && Number(seg.value) !== 1);
+	const corner = item.uses?.text ?? (item.isAbilityRoll ? item.modifier : "") ?? "";
+	const count = corner || (quantity ? `x${quantity.value}` : "");
+	return `
+		<div class="nah-action-card nah-tile-entry ${statusClasses(item, isPinnedRow(item, pinnedIds))}" role="button" aria-label="${escapeHtml(item.name)}" ${rowDataAttrs(item)}>
+			${icon}${offActionMarkup(item.segments)}${count ? `<span class="nah-tile-count">${escapeHtml(count)}</span>` : ""}
+		</div>`;
+}
+
+const tileGroupMarkup = ({ heading, rows }, pinnedIds) => `
+	<section class="nah-tile-group">
+		${heading ? headingMarkup(heading) : ""}
+		<div class="nah-tiles">${rows.map((item) => tileMarkup(item, pinnedIds)).join("")}</div>
+	</section>`;
+
 /**
  * Render rows for display.
  * @param {Array<object>} items
  * @param {Iterable<string>} favorites  Ids of the actor's pinned actions.
+ * @param {{ density?: "full"|"compact"|"icons", columns?: number }} [layout]  See arrange.js.
  */
-export function renderRows(items, favorites = []) {
+export function renderRows(items, favorites = [], { density = "full", columns = 1 } = {}) {
 	const pinnedIds = new Set(favorites);
 	if (!items.length) return emptyNoteMarkup(loc("UI.EmptyDrawer", "Empty"));
-	return items.map((item) => (isHeading(item) ? headingMarkup(item) : rowMarkup(item, pinnedIds))).join("");
+	if (density === "icons") return groupRows(items).map((group) => tileGroupMarkup(group, pinnedIds)).join("");
+
+	const entry = density === "compact" ? compactRowMarkup : rowMarkup;
+	const list = (rows) => rows.map((item) => (isHeading(item) ? headingMarkup(item) : entry(item, pinnedIds))).join("");
+	if (columns < 2) return list(items);
+	// Full rows usually scroll, so they read line by line; compact ones mostly fit and run down each column.
+	if (density === "full") return `<div class="nah-row-grid">${list(items)}</div>`;
+	return `<div class="nah-row-columns">${splitColumns(items).map((rows) => `<div class="nah-row-column">${list(rows)}</div>`).join("")}</div>`;
 }

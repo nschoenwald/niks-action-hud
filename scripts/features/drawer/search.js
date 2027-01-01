@@ -171,7 +171,11 @@ export async function applyDrawerFilter(hud, query, { scrollTop = 0 } = {}) {
 		const emptyText = game.i18n?.has?.("NAH.UI.SearchNoMatch") ? game.i18n.localize("NAH.UI.SearchNoMatch") : "No matching actions found.";
 		scrollArea.innerHTML = emptyNoteMarkup(emptyText);
 	} else {
-		scrollArea.innerHTML = renderRows(groupHits(hits, categories), hud.listFavorites());
+		scrollArea.innerHTML = renderRows(groupHits(hits, categories), hud.listFavorites(), {
+			// Results are looked up by name, so icons alone won't do.
+			density: shell.dataset.density === "full" ? "full" : "compact",
+			columns: Number(shell.dataset.columns) || 1,
+		});
 	}
 	dismissDetachedHoverCard();
 	scrollArea.scrollTop = offset;

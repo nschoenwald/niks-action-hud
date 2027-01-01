@@ -18,7 +18,7 @@ export function readRegisteredOptions() {
 /**
  * Store everything the panel edits.
  * @param {object} config  Profile-shaped config (`draft.toProfile()`).
- * @param {{ world: boolean }} options  `world: false` for users who may only change their own (client) settings.
+ * @param {{ world: boolean }} options  `world: false` for users who may only change their own (client and user) settings.
  */
 export async function storeConfig(config, { world }) {
 	if (world) await saveConfig(config);

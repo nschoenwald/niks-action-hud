@@ -2,6 +2,18 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.25.0] - 2027-01-01
+### Added
+- **See more at once**: Menus now show their entries as compact rows, in two columns when the list is long. Each row has the name and the most important detail, such as damage or range. When everything fits, the level or category tabs are left out, so a whole spell list can be in view without scrolling.
+- **Three sizes**: The new buttons at the top of each menu switch between full rows with all details (as before), compact rows, and icons only. Your choice is saved with your user in each world, so it follows you to other browsers and computers. It is also in the HUD settings under Display (**Menu Entries**), where it can be locked with Nik's Settings Locks.
+
+### Changed
+- **Compact rows are the new default**: Pick full rows to get the previous look back. Long lists then use two columns too.
+- **Menu position**: Menus now keep clear of the favorites and become narrower instead of leaving the screen when there is little room.
+
+### Fixed
+- **Equipped items (D&D 5e)**: The button on equipped items is highlighted again, so you can see at a glance what is equipped.
+
 ## [14.24.3] - 2026-12-22
 ### Fixed
 - **Deleted items**: An item that is deleted now disappears from the open menu and the favorites right away, for everyone.

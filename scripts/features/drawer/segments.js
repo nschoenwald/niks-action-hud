@@ -151,6 +151,37 @@ export function renderSegments(segments = [], { muted = false } = {}) {
 	return `${line ? `<div class="nah-seg-line">${line}</div>` : ""}${ammo ? ammoMarkup(ammo) : ""}`;
 }
 
+const COMPACT_LEAD = new Set([SEGMENT_KINDS.QUANTITY, SEGMENT_KINDS.STAT, SEGMENT_KINDS.BADGE]);
+const COMPACT_CONTROLS = new Set([SEGMENT_KINDS.EQUIP, SEGMENT_KINDS.COMMAND]);
+const FACT_ORDER = [SEGMENT_KINDS.RANGE, SEGMENT_KINDS.TEXT, SEGMENT_KINDS.DURATION, SEGMENT_KINDS.LABEL];
+
+/** The one detail a compact row shows: its damage, else concentration, else the first of range, text and duration. */
+function keyFactMarkup(segments) {
+	const damage = segments.filter((seg) => seg.kind === SEGMENT_KINDS.DAMAGE);
+	if (damage.length) return infoMarkup(damage.map((seg) => (seg.types.some((type) => type.icon) ? { ...seg, display: "icons" } : seg)), false);
+	const concentration = segments.find((seg) => seg.kind === SEGMENT_KINDS.TAG && seg.variant === "conc");
+	if (concentration) return tagMarkup(concentration);
+	for (const kind of FACT_ORDER) {
+		const seg = segments.find((candidate) => candidate.kind === kind && candidate.text);
+		if (seg) return infoMarkup([seg], true);
+	}
+	return "";
+}
+
+/** Badge for anything that isn't a plain action, which most entries are. */
+export function offActionMarkup(segments = []) {
+	const seg = segments.find((candidate) => candidate.kind === SEGMENT_KINDS.ACTIVATION && candidate.type !== "action");
+	return seg ? activationMarkup(seg) : "";
+}
+
+/** The right-hand side of a compact row: what differs from a plain action, one key fact, and the row's controls. */
+export function renderCompactSegments(segments = []) {
+	const isSingle = (seg) => seg.kind === SEGMENT_KINDS.QUANTITY && Number(seg.value) === 1;
+	const draw = (kinds) => segments.filter((seg) => kinds.has(seg.kind) && !isSingle(seg)).map((seg) => LEAD_KINDS[seg.kind](seg)).join("");
+	const ammo = segments.find((seg) => seg.kind === SEGMENT_KINDS.AMMO);
+	return [offActionMarkup(segments), draw(COMPACT_LEAD), keyFactMarkup(segments), draw(COMPACT_CONTROLS), ammo ? ammoMarkup(ammo) : ""].join("");
+}
+
 /**
  * Uses / recharge badge (see `usesBadge` in providers/shared/row-model.js).
  * @param {object} uses

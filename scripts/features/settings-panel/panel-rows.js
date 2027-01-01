@@ -64,6 +64,11 @@ const ROW_TEXT = {
 		section: "display", control: "select", label: "Submenu expansion direction", hint: "Side on which secondary submenus and item trays unfold.",
 		choices: { auto: "Automatic", left: "Left", right: "Right" },
 	},
+	menuDensity: {
+		section: "display", control: "select", label: "Menu entries",
+		hint: "How entries are shown in the open menu. The buttons in the menu's header change the same setting.",
+		choices: { full: "Full rows", compact: "Compact rows", icons: "Icons only" },
+	},
 	favoritesLayout: {
 		section: "display", control: "select", label: "Favorites bar layout", hint: "Vertical rail at the side of the HUD, or a horizontal bar above it.",
 		choices: { rail: "Vertical rail", top: "Horizontal bar" },
@@ -74,6 +79,7 @@ const ROW_TEXT = {
 
 const SCOPE_TEXT = {
 	client: { id: "client", label: "CLIENT", labelKey: "NAH.Panel.Scope.Client", titleKey: "NAH.Panel.Scope.ClientTitle", title: "Applies to this browser only" },
+	user: { id: "user", label: "USER", labelKey: "NAH.Panel.Scope.User", titleKey: "NAH.Panel.Scope.UserTitle", title: "Applies to you in this world, in every browser" },
 	world: { id: "world", label: "WORLD", labelKey: "NAH.Panel.Scope.World", titleKey: "NAH.Panel.Scope.WorldTitle", title: "Applies to every player at the table" },
 };
 

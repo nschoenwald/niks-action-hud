@@ -12,7 +12,9 @@ import { setThemeClass } from "../../core/theme-class.js";
 import { hudStore } from "../../core/store.js";
 import { activeTheme, readOption } from "../../core/options.js";
 import { ensureDockRoot } from "../dock/dock.js";
-import { resolveDrawerSide } from "../dock/layout.js";
+import { drawerRoom, resolveDrawerSide } from "../dock/layout.js";
+import { getLockState } from "../settings-panel/settings-locks.js";
+import { arrangeDrawer } from "./arrange.js";
 import { applyDrawerFilter, recordQuery } from "./search.js";
 import { renderRows, slotPipsMarkup } from "./rows.js";
 import { setDrawerToggle } from "../../core/drawer-toggles.js";
@@ -45,6 +47,23 @@ const paneLinks = (drawer, current) => (drawer.panes?.length > 1
 	}))
 	: []);
 
+// ── Density ─────────────────────────────────────────────
+
+const DENSITY_SETTING = "menuDensity";
+const DENSITY_ICONS = { full: "fas fa-list", compact: "fas fa-bars", icons: "fas fa-table-cells" };
+
+/** The header's density buttons. They change the player's own setting, unless the GM locked it. */
+function densityButtons(density) {
+	const disabled = Boolean(getLockState(DENSITY_SETTING)?.disabled);
+	return Object.entries(DENSITY_ICONS).map(([id, icon]) => ({
+		id,
+		icon,
+		disabled,
+		active: id === density,
+		title: game.i18n.localize(`NAH.Settings.MenuDensity.${id[0].toUpperCase()}${id.slice(1)}`),
+	}));
+}
+
 // ── Placement and painting ──────────────────────────────
 
 function fitToViewport(panel, dockEl) {
@@ -74,7 +93,8 @@ function fitToViewport(panel, dockEl) {
 		dockEl._overhangGeneration = dockEl._paintGeneration;
 	}
 	panel.dataset.openX = side === "right" ? "right" : "left";
-	panel.dataset.openY = dockRect.top + (panelRect.height || 400) > window.innerHeight - EDGE_CLEARANCE ? "up" : "down";
+	const overflows = dockRect.top + (panelRect.height || 400) > window.innerHeight - EDGE_CLEARANCE;
+	panel.dataset.openY = overflows && dockRect.bottom > window.innerHeight - dockRect.top ? "up" : "down";
 }
 
 function ensureDrawerContainer() {
@@ -113,9 +133,14 @@ export async function paintDrawer(categoryId) {
 
 	setThemeClass(container, activeTheme());
 
-	const current = shownPane(drawer, state?.pane);
-	const links = paneLinks(drawer, current);
-	hudStore.patch({ drawer: { ...state, categoryId, pane: current?.id ?? null } }, { silent: true });
+	const nav = drawerNavFor(categoryId, readProfile().layoutCategories, hud.provider?.getStarterLayout?.());
+	const density = readOption(DENSITY_SETTING);
+	const layout = arrangeDrawer({ density, panes: drawer.panes ?? [], nav, room: drawerRoom(dockEl) });
+	const current = shownPane(drawer, layout.overviewOnly ? null : state?.pane);
+	const links = layout.overviewOnly ? [] : paneLinks(drawer, current);
+	// A tab picked earlier is kept while the tabs are left out, for when they come back.
+	const pane = (layout.overviewOnly ? state?.pane : null) ?? current?.id ?? null;
+	hudStore.patch({ drawer: { ...state, categoryId, pane } }, { silent: true });
 
 	// The offset only carries over a repaint of the same pane; a different category or pane starts at the top.
 	const sameCategory = container.dataset.activeCat === String(categoryId);
@@ -129,12 +154,18 @@ export async function paintDrawer(categoryId) {
 		categoryId,
 		categoryTitle: drawer.title || "Category",
 		searchQuery: query,
-		sideNav: links.length > 0 && drawerNavFor(categoryId, readProfile().layoutCategories, hud.provider?.getStarterLayout?.()) === "side",
+		sideNav: links.length > 0 && nav === "side",
+		density,
+		columns: layout.columns,
+		densities: densityButtons(density),
 		links,
 		toggles: Array.isArray(drawer.toggles) ? drawer.toggles : [],
-		itemsHtml: query ? "" : renderRows(current?.rows ?? [], hud.listFavorites()),
+		itemsHtml: query ? "" : renderRows(current?.rows ?? [], hud.listFavorites(), { density, columns: layout.columns }),
 	});
 	if (seq !== paintSeq) return;
+
+	container.style.setProperty("--nah-drawer-width", `${layout.width}px`);
+	container.style.setProperty("--nah-drawer-height", `${layout.maxHeight}px`);
 
 	// A refresh that leaves this drawer as it was (most do) keeps its DOM: scroll position, focus
 	// and hover state stay as they are and nothing is re-measured. Search results are redone below.
@@ -189,10 +220,11 @@ async function syncDrawer() {
 	await paintDrawer(drawer.categoryId);
 }
 
-/** Re-place the open drawer after the dock changed size, without repainting it. */
-export function refitDrawer() {
-	const { dockEl, container } = ensureDrawerContainerIfDockExists();
-	if (container?.classList.contains("active")) fitToViewport(container, dockEl);
+/** Re-place the open drawer after the dock changed size. It is only repainted if it needs another layout now. */
+export async function refitDrawer() {
+	const { container } = ensureDrawerContainerIfDockExists();
+	const { drawer } = hudStore.get();
+	if (drawer && container?.classList.contains("active")) await paintDrawer(drawer.categoryId);
 }
 
 function ensureDrawerContainerIfDockExists() {
@@ -245,6 +277,7 @@ const CLICK_ACTIONS = {
 	"show-pane": (el) => el.dataset.category && el.dataset.paneId && hud.showPane(el.dataset.category, el.dataset.paneId),
 	"close-drawer": () => hud.closeDrawer(),
 	"drawer-toggle": (el) => el.dataset.toggleId && setDrawerToggle(el.dataset.toggleId, el.getAttribute("aria-pressed") !== "true"),
+	"set-density": (el) => DENSITY_ICONS[el.dataset.density] && game.settings.set(MODULE_ID, DENSITY_SETTING, el.dataset.density),
 	"clear-search": async (el) => {
 		clearTimeout(searchTimer);
 		const container = el.closest(`#${DOM_IDS.DRAWER_SLOT}`);

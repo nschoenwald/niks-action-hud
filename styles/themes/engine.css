@@ -140,7 +140,6 @@
 /* ── Drawer shell ──────────────────────────────────────── */
 
 [class*="theme-"] .nah-drawer-pane {
-	width: 426px;
 	background: linear-gradient(180deg, var(--ph-surface-a), var(--ph-bg-a));
 	border: var(--ph-edge);
 	border-radius: var(--ph-r);
@@ -203,7 +202,7 @@
 }
 
 [class*="theme-"] .nah-primary-pane {
-	max-height: 480px;
+	max-height: calc(var(--nah-drawer-height, 482px) - 2px);
 	background: transparent;
 }
 

@@ -2,7 +2,7 @@
  * Nik's Action HUD - Settings Locks Integration
  *
  * Integrates with the "niks-settings-locks" module if active.
- * Lets lock managers set the lock of client-scoped Action HUD settings directly in the
+ * Lets lock managers set the lock of client- and user-scoped Action HUD settings directly in the
  * Action HUD Configuration window, with the same lock types niks-settings-locks uses:
  *   soft    Suggested value: players get it once and can change it afterwards.
  *   player  Locked for players: players are kept on the value, managers keep their own.
