@@ -119,7 +119,7 @@
 }
 
 /* Favorite star: a marble disc with a lapis star instead of Foundry's grey button. Hover fills it
-   with the accent; a pinned row's star is solid lapis on a pale blue disc. */
+   with the accent; a pinned row's star is solid lapis, without the disc until it is pointed at. */
 .theme-thairesia .nah-pin-toggle {
 	width: 26px;
 	height: 26px;
@@ -141,8 +141,6 @@
 }
 
 .theme-thairesia .nah-pin-toggle.active {
-	border-color: var(--ph-accent);
-	background: color-mix(in srgb, var(--ph-accent) 14%, var(--ph-raised));
 	color: var(--ph-accent-2);
 }
 

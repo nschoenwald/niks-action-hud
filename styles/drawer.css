@@ -334,8 +334,8 @@
 	margin-left: auto;
 }
 
-/* Favorite toggle: shown on hover in a spot at the row's right edge that always stays free, so nothing moves
-   under the pointer. Pinned rows carry an accent line instead of a permanent star. */
+/* Favorite toggle, in a spot at the row's right edge that always stays free, so nothing moves under the pointer.
+   Favorites always show their star, other rows only on hover. */
 .nah-action-card {
 	--nah-fav-room: 32px;
 }
@@ -374,7 +374,21 @@
 }
 
 .nah-pin-toggle.active {
+	opacity: 1;
 	color: var(--nah-accent, var(--nah-gold));
+	pointer-events: auto;
+}
+
+/* A permanent star is just the star; its disc only shows while it is pointed at or has keyboard focus.
+   The outline is the one Foundry gives every `button.active`. */
+.nah-action-card .nah-pin-toggle.active:not(:focus-visible) {
+	outline: none;
+}
+
+.nah-action-card .nah-pin-toggle.active:not(:hover, :focus-visible) {
+	border-color: transparent;
+	background: none;
+	box-shadow: none;
 }
 
 .nah-action-card {

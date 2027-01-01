@@ -2,6 +2,10 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.25.3] - 2027-01-01
+### Changed
+- **Stars on favorites**: Actions you have added to your favorites now always show their star in the menus, without a circle around it so the list stays calm. On all other actions, the star still only appears when you hover the row.
+
 ## [14.25.2] - 2027-01-01
 ### Changed
 - **Compact spell rows (D&D 5e)**: In the Spells menu, compact rows now only show the C (concentration) and R (ritual) tags and any limited uses, so the list is easier to read. Damage, range and the other details are in the hover card and in full rows. Cantrips in the Attacks menu still show their damage and attack bonus.
