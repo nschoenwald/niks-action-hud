@@ -154,9 +154,10 @@ function _formatDamagePart(compact, typeKeys, typeStr, displayMode = "icons") {
  * Damage parts are grouped by damage type and formatted with plain text and rich SVG icons.
  * @param {Item} item
  * @param {Actor} [actor]
+ * @param {Activity|null} [chosen]  The activity to show instead of the primary one.
  * @returns {{ damageFormula: string, damageType: string, damageText: string, damageHtml: string, parts: string[], damageParts: Array<{formula: string, types: object[]}>, damageDisplay: string }}
  */
-export function _getItemDamage(item, actor = item?.actor) {
+export function _getItemDamage(item, actor = item?.actor, chosen = null) {
 	let damageFormula = "";
 	let damageType = "";
 	let damageText = "";
@@ -171,7 +172,7 @@ export function _getItemDamage(item, actor = item?.actor) {
 	const baseRollData = () => (actorRollData ??= actor?.getRollData() ?? {});
 
 	try {
-		activity = _getPrimaryDamageActivity(item) || _getPrimaryAttackActivity(item);
+		activity = chosen || _getPrimaryDamageActivity(item) || _getPrimaryAttackActivity(item);
 		if (activity) {
 			const ammo = item.type === "weapon" ? _readLoadedAmmo(item) : null;
 			const damageConfig = activity.getDamageConfig(ammo ? { ammunition: ammo } : {});

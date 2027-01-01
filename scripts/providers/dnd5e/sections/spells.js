@@ -7,9 +7,10 @@ import { createRow, segment, usesBadge } from "../../shared/row-model.js";
 import { safeRow } from "../../shared/safe-rows.js";
 import { emptyDrawer, heading, withOverview } from "../../shared/drawer-model.js";
 import { _describeActivation } from "../lib/activation.js";
-import { _hasItemUses, _activityHasUses } from "../lib/activities.js";
+import { _hasItemUses, _activityHasUses, _getDamagingActivity } from "../lib/activities.js";
 import { _getItemDamage } from "../lib/damage.js";
 import { _formatDuration, _getDurationLabel } from "../lib/duration.js";
+import { _isLegendaryItem } from "../lib/legendary.js";
 import { _describeReach, _shouldShowReach } from "../lib/range.js";
 import { _resolveFeatureUses } from "../lib/uses.js";
 import { drawerToggle, isDrawerToggleOn } from "../../../core/drawer-toggles.js";
@@ -180,9 +181,9 @@ function componentSegments(props, isUnpreparedRitual, isUnprepared) {
 	return { segments, isUnpreparedRitual };
 }
 
-function infoSegments(spell, actor, linkedActivity) {
+function infoSegments(spell, actor, linkedActivity, damageActivity) {
 	const segments = [];
-	const { damageParts, damageDisplay } = _getItemDamage(spell, actor);
+	const { damageParts, damageDisplay } = _getItemDamage(spell, actor, damageActivity);
 	const reach = _describeReach(spell);
 
 	for (const part of damageParts) segments.push(segment.damage(part.formula, part.types, damageDisplay));
@@ -193,7 +194,11 @@ function infoSegments(spell, actor, linkedActivity) {
 	return segments;
 }
 
-function spellRow(spell, actor, hasPact, listing) {
+/**
+ * One spell, or null when it should not be listed.
+ * @param {Activity} [attack]  In the Attacks menu: the activity whose damage and attack bonus the row shows.
+ */
+function spellRow(spell, actor, hasPact, listing, attack = null) {
 	const grant = resolveGrant(spell, actor);
 	const { cachedFor, linkedActivity, sourceItem } = grant;
 	// A spell cast through a Cast activity is cast at the activity's level ("level 2 version" of Command).
@@ -220,8 +225,9 @@ function spellRow(spell, actor, hasPact, listing) {
 		segments: [
 			...(activation ? [segment.activation(activation.classType, activation.label, activation.title)] : []),
 			...flags.segments,
-			...infoSegments(spell, actor, linkedActivity),
+			...infoSegments(spell, actor, linkedActivity, attack),
 		],
+		...(attack?.labels?.toHit ? { modifier: attack.labels.toHit } : {}),
 		level,
 		sourceName: source.name,
 		sourceImg: source.img,
@@ -255,6 +261,24 @@ function groupBySource(rows, compare) {
 }
 
 // ── Section ─────────────────────────────────────────────
+
+/**
+ * Cantrips that deal damage, by attack roll or saving throw, for the Attacks menu. The same ones the Spells menu
+ * lists, except those a legendary action casts: these are in the Legendary menu.
+ */
+export function damagingCantripRows(actor) {
+	const rows = [];
+	for (const spell of actor.items.filter((item) => item.type === "spell" && item.system.level === 0)) {
+		const row = safeRow(spell, () => {
+			const attack = _getDamagingActivity(spell);
+			if (!attack || _isLegendaryItem(resolveGrant(spell, actor).sourceItem)) return null;
+			return spellRow(spell, actor, false, {}, attack)?.row ?? null;
+		});
+		if (row) rows.push(row);
+	}
+	const { compare } = collatorFor();
+	return rows.sort((a, b) => compare(a.name, b.name));
+}
 
 /** Drawer payload for the spells section. */
 export function buildSpells(actor) {

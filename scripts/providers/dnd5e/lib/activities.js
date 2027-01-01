@@ -33,6 +33,14 @@ export function _getPrimaryDamageActivity(item) {
 }
 
 /**
+ * The first activity with damage of its own, or null. Looks past a primary activity without damage (Produce
+ * Flame); enchantments whose attack uses the weapon's damage (Shillelagh, True Strike) have none.
+ */
+export function _getDamagingActivity(item) {
+	return _getActivities(item).find((a) => a.type !== "heal" && a.damage?.parts?.length > 0) ?? null;
+}
+
+/**
  * Whether an item has item-level limited uses (dnd5e's own `hasLimitedUses`: a max on the item's uses).
  */
 export function _hasItemUses(item) {

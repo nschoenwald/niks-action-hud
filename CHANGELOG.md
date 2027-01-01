@@ -2,6 +2,13 @@
 
 All notable changes to **Nik's Action HUD (`niks-action-hud`)** are documented in this file.
 
+## [14.25.1] - 2027-01-01
+### Added
+- **Cantrips in the Attacks menu (D&D 5e)**: Cantrips that deal damage, such as *Fire Bolt* or *Toll the Dead*, are now listed in the Attacks menu below the weapons, with their damage and attack bonus. They are still in the Spells menu too.
+
+### Fixed
+- **Disable HUD**: When one user turns the HUD off in the settings, it no longer disappears for everyone else.
+
 ## [14.25.0] - 2027-01-01
 ### Added
 - **See more at once**: Menus now show their entries as compact rows, in two columns when the list is long. Each row has the name and the most important detail, such as damage or range. When everything fits, the level or category tabs are left out, so a whole spell list can be in view without scrolling.

@@ -23,9 +23,17 @@ const CLIENT_STORES = [
 /** Name and hint keys of a setting or keybinding under `NAH.<group>.<label>`. */
 const i18nPair = (label, group = "Settings") => ({ name: `NAH.${group}.${label}.Name`, hint: `NAH.${group}.${label}.Hint` });
 
+/** An `onChange` for a user-scoped setting: Foundry reports a user's change to every connected client. */
+const onOwnChange = (handler) => (value, _options, userId) => {
+	if (userId === game.userId) handler(value);
+};
+
 const SETTING_TYPES = { boolean: Boolean, number: Number, string: String };
 
 function registerOption(spec) {
+	const refresh = () => {
+		if (spec.refresh) hud.requestRefresh();
+	};
 	const choices = spec.choices
 		? Object.fromEntries(Object.keys(spec.choices).map((k) => [k, `NAH.Settings.${spec.label}.${spec.choices[k]}`]))
 		: undefined;
@@ -38,11 +46,7 @@ function registerOption(spec) {
 		default: defaultOf(spec),
 		...(choices && { choices }),
 		...(spec.range && { range: spec.range }),
-		onChange: (_value, _options, userId) => {
-			// Foundry reports a user's own setting to every connected client.
-			if (spec.scope === "user" && userId !== game.userId) return;
-			if (spec.refresh) hud.requestRefresh();
-		},
+		onChange: spec.scope === "user" ? onOwnChange(refresh) : refresh,
 	});
 }
 
@@ -77,7 +81,7 @@ function registerUserFacing() {
 		config: true,
 		type: Boolean,
 		default: false,
-		onChange: (disabled) => (disabled ? hud.hideHud() : hud.refresh()),
+		onChange: onOwnChange((disabled) => (disabled ? hud.hideHud() : hud.refresh())),
 	});
 
 	game.settings.registerMenu(MODULE_ID, CONFIG_MENU_KEY, {
